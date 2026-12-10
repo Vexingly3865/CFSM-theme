@@ -35,14 +35,20 @@
       </button>
     </section>
 
-    <section v-else-if="loading && !serverView" class="p5-loading-box">
-      <div class="p5-loading-star" aria-hidden="true">★</div>
-      <div class="p5-loading-text">{{ t('loading') }}</div>
-    </section>
+    <P5LoadingState v-else-if="loading && !serverView" />
 
     <template v-else-if="serverView">
-      <!-- Hero Dossier Card -->
-      <section class="p5-dossier">
+      <!-- Hero Dossier Card with Phantom Thief Standee -->
+      <section class="p5-dossier" :class="{ 'has-character': themeOptions.showCharacterArt }">
+        <div v-if="themeOptions.showCharacterArt" class="p5-dossier-standee" aria-hidden="true">
+          <div class="p5-dossier-cutin-tag">{{ t('hero.dossierAnalyze') }}</div>
+          <img
+            :src="dossierCharacter.image"
+            :alt="dossierCharacter.codename"
+            class="p5-dossier-char-img"
+          />
+          <span class="p5-dossier-char-code">{{ dossierCharacter.codename }}</span>
+        </div>
         <div class="p5-dossier-top">
           <div class="p5-dossier-ident">
             <FlagOsIcon
@@ -302,6 +308,7 @@ import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from 'vu
 import { useRoute, useRouter } from 'vue-router';
 import FlagOsIcon from '../components/FlagOsIcon.vue';
 import HistoryChart from '../components/HistoryChart.vue';
+import P5LoadingState from '../components/P5LoadingState.vue';
 import WsTimeoutModal from '../components/WsTimeoutModal.vue';
 import { ALLOWED_HISTORY_HOURS, getHistoryAll, getServer } from '../utils/api.js';
 import { getApiBaseByIndex } from '../utils/config.js';
@@ -321,7 +328,9 @@ import {
   parseGpuInfo,
 } from '../utils/format.js';
 import { useConfig } from '../composables/useConfig.js';
+import { useTheme } from '../composables/useTheme.js';
 import { useI18n } from '../composables/useI18n.js';
+import { pickCardCharacter } from '../utils/p5Assets.js';
 import {
   extractDiskIo,
   extractSampleMetrics,
@@ -338,6 +347,7 @@ const emit = defineEmits(['ws-state']);
 const route = useRoute();
 const router = useRouter();
 const { sysConfig } = useConfig();
+const { themeOptions } = useTheme();
 const { lang, t } = useI18n();
 const { getView } = useServerCardData();
 
@@ -356,6 +366,7 @@ let activeAbortController = null;
 
 const currentServerId = computed(() => String(route.params.id || ''));
 const currentBase = computed(() => getApiBaseByIndex(route.query.base || 0));
+const dossierCharacter = computed(() => pickCardCharacter(currentServerId.value));
 
 const serverView = computed(() => {
   if (!rawServer.value) return null;

@@ -10,10 +10,7 @@
 
     <!-- Booting /api/config -->
     <main v-if="configLoading && !configLoaded" class="p5-main">
-      <section class="p5-loading-box">
-        <div class="p5-loading-star" aria-hidden="true">★</div>
-        <div class="p5-loading-text">{{ t('loading') }}</div>
-      </section>
+      <P5LoadingState />
     </main>
 
     <!-- Config fatal error (exposed clearly, never silent redirect) -->
@@ -54,9 +51,9 @@
 
 <script setup>
 import { ref, onMounted } from 'vue';
-import { RouterView } from 'vue-router';
 import P5Header from './components/P5Header.vue';
 import P5Footer from './components/P5Footer.vue';
+import P5LoadingState from './components/P5LoadingState.vue';
 import ThemeOptionsDrawer from './components/ThemeOptionsDrawer.vue';
 import TurnstileGate from './components/TurnstileGate.vue';
 import { useConfig } from './composables/useConfig.js';

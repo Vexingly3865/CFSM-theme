@@ -61,6 +61,7 @@ export default defineConfig({
     assetsDir: 'assets',
     emptyOutDir: true,
     copyPublicDir: false,
+    assetsInlineLimit: 0,
     cssCodeSplit: true,
     rollupOptions: {
       output: {

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="velvetGlow" cx="50%" cy="38%" r="65%">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="45%" stop-color="#11225A"/>
+      <stop offset="82%" stop-color="#070D28"/>
+      <stop offset="100%" stop-color="#040716"/>
+    </radialGradient>
+    <linearGradient id="goldChain" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF2A6"/>
+      <stop offset="50%" stop-color="#D99B00"/>
+      <stop offset="100%" stop-color="#7A5200"/>
+    </linearGradient>
+    <pattern id="velvetDots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.4" fill="#93C5FD" fill-opacity="0.16"/>
+    </pattern>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#velvetGlow)"/>
+  <rect width="1920" height="1080" fill="url(#velvetDots)"/>
+
+  <!-- Arcane Concentric Velvet Rings -->
+  <g transform="translate(960,460)" fill="none" stroke="#60A5FA" stroke-opacity="0.24">
+    <circle r="440" stroke-width="3" stroke-dasharray="18 14"/>
+    <circle r="365" stroke-width="6"/>
+    <circle r="290" stroke-width="2" stroke-dasharray="6 10"/>
+    <polygon points="0,-365 316,182 -316,182" stroke-width="2.5"/>
+    <polygon points="0,365 316,-182 -316,-182" stroke-width="2.5"/>
+  </g>
+
+  <!-- Velvet Room Prison Bars -->
+  <g fill="#050A1F" stroke="#1E3A8A" stroke-width="2" opacity="0.72">
+    <rect x="110" y="0" width="24" height="1080"/>
+    <rect x="275" y="0" width="20" height="1080"/>
+    <rect x="440" y="0" width="16" height="1080"/>
+    <rect x="1464" y="0" width="16" height="1080"/>
+    <rect x="1625" y="0" width="20" height="1080"/>
+    <rect x="1786" y="0" width="24" height="1080"/>
+    <rect x="0" y="130" width="1920" height="18"/>
+    <rect x="0" y="920" width="1920" height="22"/>
+  </g>
+
+  <!-- Diagonal Golden Velvet Chains -->
+  <g fill="none" stroke="url(#goldChain)" stroke-width="9" stroke-dasharray="28 14" opacity="0.7">
+    <line x1="-60" y1="240" x2="1980" y2="780"/>
+    <line x1="-60" y1="860" x2="1980" y2="210"/>
+  </g>
+
+  <!-- Luminous Blue Velvet Butterflies -->
+  <g fill="#60A5FA" stroke="#E0F2FE" stroke-width="2">
+    <g transform="translate(360,310) rotate(-18) scale(1.1)">
+      <path d="M0,0 C-18,-32 -56,-34 -52,-4 C-48,14 -20,16 0,6 C-26,18 -40,42 -18,46 C-4,48 0,26 0,12 Z" fill-opacity="0.85"/>
+      <path d="M0,0 C18,-32 56,-34 52,-4 C48,14 20,16 0,6 C26,18 40,42 18,46 C4,48 0,26 0,12 Z" fill-opacity="0.85"/>
+    </g>
+    <g transform="translate(1540,260) rotate(22) scale(1.3)">
+      <path d="M0,0 C-18,-32 -56,-34 -52,-4 C-48,14 -20,16 0,6 C-26,18 -40,42 -18,46 C-4,48 0,26 0,12 Z" fill-opacity="0.8"/>
+      <path d="M0,0 C18,-32 56,-34 52,-4 C48,14 20,16 0,6 C26,18 40,42 18,46 C4,48 0,26 0,12 Z" fill-opacity="0.8"/>
+    </g>
+    <g transform="translate(1280,740) rotate(-12) scale(0.85)">
+      <path d="M0,0 C-18,-32 -56,-34 -52,-4 C-48,14 -20,16 0,6 C-26,18 -40,42 -18,46 C-4,48 0,26 0,12 Z" fill-opacity="0.72"/>
+      <path d="M0,0 C18,-32 56,-34 52,-4 C48,14 20,16 0,6 C26,18 40,42 18,46 C4,48 0,26 0,12 Z" fill-opacity="0.72"/>
+    </g>
+  </g>
+</svg>

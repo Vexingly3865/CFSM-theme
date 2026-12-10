@@ -1,6 +1,10 @@
 <template>
   <div v-if="visible" class="p5-modal-backdrop" role="dialog" aria-modal="true">
     <div class="p5-calling-card">
+      <div class="p5-calling-cutin" aria-hidden="true">
+        <img :src="jokerImg" alt="" class="p5-calling-cutin-img" />
+        <img :src="phantomEmblem" alt="" class="p5-calling-crest" />
+      </div>
       <div class="p5-calling-ribbon">TAKE YOUR HEART</div>
       <h2 class="p5-modal-title">{{ t('wsTimeoutTitle') }}</h2>
       <p class="p5-modal-desc">
@@ -20,6 +24,10 @@
 
 <script setup>
 import { useI18n } from '../composables/useI18n.js';
+import { P5_CHARACTERS, PHANTOM_EMBLEM_URL } from '../utils/p5Assets.js';
+
+const jokerImg = P5_CHARACTERS.joker.image;
+const phantomEmblem = PHANTOM_EMBLEM_URL;
 
 defineProps({
   visible: { type: Boolean, default: false },

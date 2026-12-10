@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 460">
+  <defs>
+    <linearGradient id="orAura" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#16A34A"/>
+      <stop offset="55%" stop-color="#052E16"/>
+      <stop offset="100%" stop-color="#09090C"/>
+    </linearGradient>
+    <pattern id="orHex" width="24" height="24" patternUnits="userSpaceOnUse">
+      <polygon points="12,1 22,6 22,18 12,23 2,18 2,6" fill="none" stroke="#39FF14" stroke-opacity="0.22" stroke-width="1.2"/>
+    </pattern>
+  </defs>
+
+  <!-- Cyber Navigator Diagonal Backing -->
+  <polygon points="28,62 394,20 374,436 18,452" fill="url(#orAura)" stroke="#0A0A0E" stroke-width="6"/>
+  <polygon points="28,62 394,20 374,436 18,452" fill="url(#orHex)"/>
+  <polygon points="16,136 404,88 398,118 12,166" fill="#39FF14" opacity="0.88"/>
+  <polygon points="26,348 396,306 390,328 20,370" fill="#0A0A0E"/>
+
+  <!-- Floating Neon Hex Holograms -->
+  <g fill="none" stroke="#39FF14" stroke-width="3" opacity="0.85">
+    <polygon points="74,90 96,102 96,126 74,138 52,126 52,102"/>
+    <polygon points="354,160 378,174 378,200 354,214 330,200 330,174"/>
+    <line x1="56" y1="114" x2="92" y2="114" stroke-width="2"/>
+  </g>
+
+  <!-- White Comic Cutout Border -->
+  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round">
+    <path d="M78,460 L96,290 C84,216 96,108 136,72 C174,38 250,38 290,74 C332,114 342,226 326,298 L348,460 Z"/>
+  </g>
+
+  <!-- Long Flowing Vibrant Orange Back Hair -->
+  <path d="M98,460 C84,356 84,226 106,134 C122,74 166,46 214,46 C262,46 306,74 322,134 C344,226 344,356 328,460 Z" fill="#EA580C" stroke="#0A0A0E" stroke-width="5"/>
+  <path d="M116,460 C108,354 110,238 126,154 L154,460 Z" fill="#C2410C" opacity="0.7"/>
+  <path d="M310,460 C318,354 316,238 300,154 L272,460 Z" fill="#C2410C" opacity="0.7"/>
+
+  <!-- Cyber Navigator Bodysuit & Neon Green Stripes -->
+  <path d="M114,460 L132,302 L178,270 L250,270 L296,302 L314,460 Z" fill="#111318" stroke="#0A0A0E" stroke-width="5"/>
+  <path d="M150,290 L176,460 M278,290 L252,460" stroke="#39FF14" stroke-width="5"/>
+  <path d="M180,274 L214,320 L248,274" fill="none" stroke="#39FF14" stroke-width="5"/>
+  <polygon points="198,350 230,350 222,386 206,386" fill="#39FF14" opacity="0.9"/>
+
+  <!-- Neck -->
+  <rect x="190" y="232" width="48" height="46" fill="#FCE2D2" stroke="#0A0A0E" stroke-width="4"/>
+  <polygon points="190,232 238,232 238,256 190,246" fill="#D9AE98"/>
+
+  <!-- Headphones on Sides -->
+  <rect x="122" y="156" width="26" height="62" rx="10" fill="#18181F" stroke="#0A0A0E" stroke-width="4"/>
+  <rect x="128" y="168" width="12" height="38" rx="4" fill="#39FF14"/>
+  <rect x="280" y="156" width="26" height="62" rx="10" fill="#18181F" stroke="#0A0A0E" stroke-width="4"/>
+  <rect x="288" y="168" width="12" height="38" rx="4" fill="#39FF14"/>
+
+  <!-- Anime Face -->
+  <path d="M152,144 L276,144 L270,206 C266,232 238,252 214,254 C190,252 162,232 158,206 Z" fill="#FDE6D8" stroke="#0A0A0E" stroke-width="4.5"/>
+
+  <!-- Expressive Violet-Amber Eyes & Playful Grin -->
+  <ellipse cx="184" cy="186" rx="13" ry="11" fill="#0A0A0E"/>
+  <ellipse cx="244" cy="186" rx="13" ry="11" fill="#0A0A0E"/>
+  <ellipse cx="184" cy="187" rx="8" ry="8" fill="#A855F7"/>
+  <ellipse cx="244" cy="187" rx="8" ry="8" fill="#A855F7"/>
+  <circle cx="184" cy="187" r="3.5" fill="#0A0A0E"/>
+  <circle cx="244" cy="187" r="3.5" fill="#0A0A0E"/>
+  <circle cx="188" cy="183" r="2.8" fill="#FFFFFF"/>
+  <circle cx="248" cy="183" r="2.8" fill="#FFFFFF"/>
+  <path d="M196,222 Q214,237 232,222 Z" fill="#FFFFFF" stroke="#0A0A0E" stroke-width="3"/>
+
+  <!-- Front Orange Bangs -->
+  <path d="M126,162 C130,90 168,56 214,56 C260,56 298,90 302,162 L276,136 L264,174 L244,126 L224,172 L208,124 L188,172 L168,130 L152,174 Z" fill="#F97316" stroke="#0A0A0E" stroke-width="4.5" stroke-linejoin="miter"/>
+  <polygon points="164,84 202,74 192,94 156,102" fill="#FED7AA" opacity="0.5"/>
+  <polygon points="228,74 266,86 254,102 220,92" fill="#FED7AA" opacity="0.5"/>
+
+  <!-- Iconic Neon-Green Cyber Visor Goggles (on forehead) -->
+  <g transform="translate(0,-6)">
+    <path d="M138,128 L290,128 L280,164 L234,164 L214,150 L194,164 L148,164 Z" fill="#18181F" stroke="#0A0A0E" stroke-width="4.5"/>
+    <polygon points="150,136 204,136 196,156 156,156" fill="#39FF14"/>
+    <polygon points="278,136 224,136 232,156 272,156" fill="#39FF14"/>
+    <polygon points="156,138 176,138 164,154 156,154" fill="#FFFFFF" opacity="0.65"/>
+    <polygon points="232,138 252,138 240,154 232,154" fill="#FFFFFF" opacity="0.65"/>
+  </g>
+</svg>

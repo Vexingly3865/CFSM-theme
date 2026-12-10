@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 460">
+  <defs>
+    <linearGradient id="mnAura" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E60012"/>
+      <stop offset="100%" stop-color="#111117"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Comic Burst Backing -->
+  <polygon points="34,68 394,26 372,434 16,450" fill="url(#mnAura)" stroke="#0A0A0E" stroke-width="6"/>
+  <polygon points="18,148 402,94 396,130 12,184" fill="#FFE600"/>
+  <polygon points="24,334 396,288 390,316 18,362" fill="#FFFFFF"/>
+
+  <!-- White Sticker Outline -->
+  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round">
+    <path d="M114,440 L122,308 C88,284 74,230 88,170 L72,74 L148,118 C184,104 236,104 272,118 L348,74 L332,170 C346,230 332,284 298,308 L306,440 Z"/>
+  </g>
+
+  <!-- Curved Black Cat Tail -->
+  <path d="M294,412 C356,404 388,350 364,296 C352,272 326,286 336,308 C350,340 332,374 288,382 Z" fill="#121218" stroke="#0A0A0E" stroke-width="4.5"/>
+
+  <!-- Sleek Black Cat Body & Belt -->
+  <path d="M126,442 L144,306 L276,306 L294,442 Z" fill="#121218" stroke="#0A0A0E" stroke-width="5"/>
+  <rect x="136" y="388" width="148" height="22" fill="#272733" stroke="#0A0A0E" stroke-width="4"/>
+  <rect x="192" y="382" width="36" height="34" fill="#FACC15" stroke="#0A0A0E" stroke-width="4"/>
+  <rect x="202" y="392" width="16" height="14" fill="#121218"/>
+
+  <!-- Iconic Golden-Yellow Fluttering Bandana Scarf -->
+  <path d="M116,286 Q210,336 304,286 L290,336 Q210,374 130,336 Z" fill="#FACC15" stroke="#0A0A0E" stroke-width="4.5"/>
+  <path d="M266,318 L346,348 L322,386 L248,342 Z" fill="#EAB308" stroke="#0A0A0E" stroke-width="4.5"/>
+
+  <!-- Pointed Cat Ears & Oversized Head -->
+  <polygon points="84,84 160,126 102,188" fill="#121218" stroke="#0A0A0E" stroke-width="5" stroke-linejoin="miter"/>
+  <polygon points="98,108 144,132 110,168" fill="#3B3B4A"/>
+  <polygon points="336,84 260,126 318,188" fill="#121218" stroke="#0A0A0E" stroke-width="5" stroke-linejoin="miter"/>
+  <polygon points="322,108 276,132 310,168" fill="#3B3B4A"/>
+
+  <ellipse cx="210" cy="212" rx="116" ry="96" fill="#121218" stroke="#0A0A0E" stroke-width="5"/>
+
+  <!-- White Lower Muzzle Mask -->
+  <path d="M100,224 C106,274 152,306 210,306 C268,306 314,274 320,224 C290,242 252,236 210,226 C168,236 130,242 100,224 Z" fill="#FFFFFF" stroke="#0A0A0E" stroke-width="4"/>
+
+  <!-- Huge Expressive Anime Blue Eyes -->
+  <ellipse cx="160" cy="202" rx="34" ry="38" fill="#FFFFFF" stroke="#0A0A0E" stroke-width="4.5"/>
+  <ellipse cx="260" cy="202" rx="34" ry="38" fill="#FFFFFF" stroke="#0A0A0E" stroke-width="4.5"/>
+  <ellipse cx="164" cy="204" rx="22" ry="26" fill="#0284C7"/>
+  <ellipse cx="256" cy="204" rx="22" ry="26" fill="#0284C7"/>
+  <ellipse cx="164" cy="204" rx="11" ry="15" fill="#0A0A0E"/>
+  <ellipse cx="256" cy="204" rx="11" ry="15" fill="#0A0A0E"/>
+  <circle cx="174" cy="192" r="7" fill="#FFFFFF"/>
+  <circle cx="266" cy="192" r="7" fill="#FFFFFF"/>
+  <circle cx="154" cy="216" r="3.5" fill="#FFFFFF"/>
+  <circle cx="246" cy="216" r="3.5" fill="#FFFFFF"/>
+
+  <!-- Nose & Mischievous Phantom Grin -->
+  <polygon points="204,244 216,244 210,252" fill="#0A0A0E"/>
+  <path d="M174,264 Q210,294 246,264 Q210,276 174,264 Z" fill="#E60012" stroke="#0A0A0E" stroke-width="3.5"/>
+
+  <!-- Comic Star -->
+  <polygon transform="translate(66,348) rotate(-14)" points="0,-24 6,-7 24,-7 10,4 15,21 0,10 -15,21 -10,4 -24,-7 -6,-7" fill="#FFE600" stroke="#0A0A0E" stroke-width="3.5"/>
+</svg>

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 460">
+  <defs>
+    <linearGradient id="fxAura" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="62%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#09090C"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Indigo Ink-Brush Comic Backing -->
+  <polygon points="30,66 396,22 372,434 16,452" fill="url(#fxAura)" stroke="#0A0A0E" stroke-width="6"/>
+  <polygon points="18,140 404,88 398,122 12,174" fill="#FFFFFF" opacity="0.9"/>
+  <polygon points="24,332 396,288 390,316 18,360" fill="#E60012"/>
+
+  <!-- White Sticker Outline -->
+  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round">
+    <path d="M84,460 L108,298 L150,266 L140,214 C122,162 132,90 174,60 C216,42 266,58 292,98 C312,140 302,198 282,232 L276,268 L320,302 L342,460 Z"/>
+  </g>
+
+  <!-- Indigo High-Collar Coat & Crimson Sash -->
+  <path d="M88,460 L112,300 L172,268 L254,268 L314,300 L338,460 Z" fill="#172554" stroke="#0A0A0E" stroke-width="5"/>
+  <polygon points="178,270 248,270 214,376" fill="#0F172A" stroke="#0A0A0E" stroke-width="4"/>
+  <polygon points="144,328 284,306 292,344 136,368" fill="#E60012" stroke="#0A0A0E" stroke-width="4"/>
+  <circle cx="192" cy="398" r="5" fill="#FACC15"/>
+  <circle cx="234" cy="398" r="5" fill="#FACC15"/>
+
+  <!-- Neck & Face -->
+  <rect x="190" y="226" width="44" height="48" fill="#FCE2D2" stroke="#0A0A0E" stroke-width="4"/>
+  <path d="M154,142 L270,142 L264,204 C260,228 234,250 212,252 C190,250 164,228 160,204 Z" fill="#FDE6D8" stroke="#0A0A0E" stroke-width="4.5"/>
+  <path d="M198,224 Q212,228 226,222" fill="none" stroke="#0A0A0E" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Sweeping Midnight-Blue Hair Back -->
+  <path d="M134,218 C122,158 134,82 178,58 C214,42 260,52 288,88 C306,126 304,186 284,222 Z" fill="#1E3A8A" stroke="#0A0A0E" stroke-width="5"/>
+
+  <!-- Traditional White & Crimson Kitsune Fox Mask -->
+  <path d="M140,146 L152,96 L184,132 L212,140 L240,132 L272,96 L284,146 L268,188 L234,186 L212,204 L190,186 L156,188 Z" fill="#FFFFFF" stroke="#0A0A0E" stroke-width="4.5" stroke-linejoin="miter"/>
+  <!-- Red Kitsune Ear & Cheek Calligraphy Markings -->
+  <polygon points="154,108 160,132 172,130" fill="#E60012"/>
+  <polygon points="270,108 264,132 252,130" fill="#E60012"/>
+  <path d="M154,174 L182,178 M270,174 L242,178" stroke="#E60012" stroke-width="4" stroke-linecap="round"/>
+  <polygon points="212,142 220,154 212,164 204,154" fill="#E60012"/>
+
+  <!-- Calm Sharp Eyes -->
+  <polygon points="160,156 198,162 190,173 164,170" fill="#0A0A0E"/>
+  <polygon points="264,156 226,162 234,173 260,170" fill="#0A0A0E"/>
+  <circle cx="180" cy="165" r="4.5" fill="#93C5FD"/>
+  <circle cx="244" cy="165" r="4.5" fill="#93C5FD"/>
+
+  <!-- Asymmetrical Midnight-Blue Front Bangs -->
+  <path d="M140,126 C152,72 194,54 238,60 C272,66 294,94 294,134 L268,108 L244,144 L222,102 L188,154 L168,108 Z" fill="#1D4ED8" stroke="#0A0A0E" stroke-width="4.5"/>
+  <polygon points="184,74 228,70 216,90 176,92" fill="#93C5FD" opacity="0.4"/>
+</svg>

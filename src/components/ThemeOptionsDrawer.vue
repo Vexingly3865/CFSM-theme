@@ -13,6 +13,63 @@
       </header>
 
       <div class="p5-drawer-body">
+        <!-- P5 Default Background Artwork -->
+        <div class="p5-field">
+          <label class="p5-field-label">{{ t('drawer.p5Background') }}</label>
+          <div class="p5-bg-grid">
+            <button
+              v-for="bg in bgChoices"
+              :key="bg.id"
+              type="button"
+              class="p5-bg-option"
+              :class="{ 'is-active': draft.p5Background === bg.id }"
+              @click="setDraft('p5Background', bg.id)"
+            >
+              <span
+                class="p5-bg-thumb"
+                :style="bg.url ? { backgroundImage: `url(${bg.url})` } : {}"
+              />
+              <span class="p5-bg-label">{{ t(bg.labelKey) }}</span>
+            </button>
+          </div>
+          <p v-if="backgroundImage" class="p5-field-hint">
+            {{ t('drawer.bgOverriddenHint') }}
+          </p>
+        </div>
+
+        <!-- Featured Phantom Thief Character Standee -->
+        <div class="p5-field">
+          <label class="p5-field-label">{{ t('drawer.heroCharacter') }}</label>
+          <div class="p5-char-grid">
+            <button
+              v-for="char in characterChoices"
+              :key="char.id"
+              type="button"
+              class="p5-char-option"
+              :class="{ 'is-active': draft.heroCharacter === char.id }"
+              @click="setDraft('heroCharacter', char.id)"
+            >
+              <img :src="char.image" :alt="char.codename" class="p5-char-thumb" />
+              <span class="p5-char-name">{{ char.codename }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional Custom Fanart / Portrait URL -->
+        <div class="p5-field">
+          <label class="p5-field-label" for="p5-custom-hero-url">
+            {{ t('drawer.customHeroArtUrl') }}
+          </label>
+          <input
+            id="p5-custom-hero-url"
+            type="url"
+            class="p5-text-input"
+            :value="draft.customHeroArtUrl"
+            :placeholder="t('drawer.customHeroArtPlaceholder')"
+            @input="setDraft('customHeroArtUrl', $event.target.value)"
+          />
+        </div>
+
         <!-- Layout Mode -->
         <div class="p5-field">
           <label class="p5-field-label">{{ t('drawer.layoutMode') }}</label>
@@ -82,6 +139,15 @@
           <label class="p5-toggle-row">
             <input
               type="checkbox"
+              :checked="draft.showCharacterArt"
+              @change="setDraft('showCharacterArt', $event.target.checked)"
+            />
+            <span>{{ t('drawer.showCharacterArt') }}</span>
+          </label>
+
+          <label class="p5-toggle-row">
+            <input
+              type="checkbox"
               :checked="draft.showHalftone"
               @change="setDraft('showHalftone', $event.target.checked)"
             />
@@ -137,6 +203,7 @@ import {
 } from '../composables/useTheme.js';
 import { useI18n } from '../composables/useI18n.js';
 import { getAdminUrl } from '../utils/config.js';
+import { P5_BACKGROUNDS, P5_CHARACTER_LIST } from '../utils/p5Assets.js';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -144,9 +211,12 @@ const props = defineProps({
 
 const emit = defineEmits(['close']);
 
-const { themeOptions } = useTheme();
+const { themeOptions, backgroundImage } = useTheme();
 const { t } = useI18n();
 const adminUrl = getAdminUrl();
+
+const bgChoices = Object.values(P5_BACKGROUNDS);
+const characterChoices = P5_CHARACTER_LIST;
 
 const accentChoices = [
   { value: 'crimson', hex: '#E60012', labelKey: 'drawer.accentCrimson' },

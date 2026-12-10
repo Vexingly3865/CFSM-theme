@@ -10,6 +10,23 @@
     @click="openDetail"
     @keydown.enter.prevent="openDetail"
   >
+    <!-- Persona 5 Character Battle Cut-in Backdrop (fixed geometry, zero layout shift) -->
+    <div
+      v-if="showCharacterArt"
+      class="p5-card-cutin"
+      :style="{ '--char-accent': cardCharacter.color }"
+      aria-hidden="true"
+    >
+      <img
+        :src="cardCharacter.image"
+        alt=""
+        class="p5-card-cutin-img"
+        :style="{ objectPosition: cardCharacter.cutinPosition }"
+        loading="lazy"
+      />
+      <span class="p5-card-cutin-code">{{ cardCharacter.codename }}</span>
+    </div>
+
     <!-- Top Identity Strip (fixed height to prevent layout jitter) -->
     <div class="p5-card-top">
       <div class="p5-card-ident">
@@ -152,6 +169,7 @@ import FlagOsIcon from './FlagOsIcon.vue';
 import SparklineMini from './SparklineMini.vue';
 import { useI18n } from '../composables/useI18n.js';
 import { getApiBases } from '../utils/config.js';
+import { pickCardCharacter } from '../utils/p5Assets.js';
 import {
   formatBytes,
   formatMB,
@@ -167,15 +185,17 @@ const props = defineProps({
   layoutMode: { type: String, default: 'grid' },
   showSparklines: { type: Boolean, default: true },
   showGpuBadges: { type: Boolean, default: true },
+  showCharacterArt: { type: Boolean, default: true },
 });
 
 const router = useRouter();
 const { lang, t } = useI18n();
 
+const cardCharacter = computed(() => pickCardCharacter(props.view.id));
+
 const priceText = computed(() =>
   formatPrice(props.view.price, props.view.billingCycle, props.view.currency, lang.value)
 );
-
 const canRenderSparkline = computed(() => {
   if (props.sysConfig.show_three_net_details !== true) return false;
   if (!props.showSparklines) return false;

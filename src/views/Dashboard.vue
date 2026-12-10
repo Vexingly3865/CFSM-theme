@@ -1,20 +1,10 @@
 <template>
   <main class="p5-main">
-    <!-- Top Stats HUD (uses /api/servers stats directly) -->
-    <section class="p5-hud-strip" aria-label="Cluster Summary">
-      <div class="p5-hud-card is-total">
-        <span class="p5-hud-label">{{ t('totalNodes') }}</span>
-        <span class="p5-hud-value tabular-nums">{{ stats.total }}</span>
-      </div>
-      <div class="p5-hud-card is-online">
-        <span class="p5-hud-label">{{ t('onlineNodes') }}</span>
-        <span class="p5-hud-value tabular-nums">{{ stats.online }}</span>
-      </div>
-      <div class="p5-hud-card is-offline">
-        <span class="p5-hud-label">{{ t('offlineNodes') }}</span>
-        <span class="p5-hud-value tabular-nums">{{ stats.offline }}</span>
-      </div>
-    </section>
+    <!-- Persona 5 Command Stage + Stats HUD (uses /api/servers stats directly) -->
+    <P5HeroBanner
+      :stats="stats"
+      :show-character-art="themeOptions.showCharacterArt"
+    />
 
     <!-- Filter & Search Bar -->
     <section class="p5-toolbar">
@@ -82,16 +72,11 @@
       <p class="p5-error-msg">{{ loadError.message }}</p>
       <p v-if="!loadError.status" class="p5-error-hint">{{ t('corsHint') }}</p>
       <button type="button" class="p5-btn p5-btn-primary" @click="initDashboard">
-        {{ t('retry') }}
       </button>
     </section>
 
-    <!-- Loading Skeleton -->
-    <section v-else-if="loading && serverViews.length === 0" class="p5-loading-box">
-      <div class="p5-loading-star" aria-hidden="true">★</div>
-      <div class="p5-loading-text">{{ t('loading') }}</div>
-    </section>
-
+    <!-- Loading Skeleton (Mona Mascot) -->
+    <P5LoadingState v-else-if="loading && serverViews.length === 0" />
     <!-- Empty State -->
     <section v-else-if="filteredServerViews.length === 0" class="p5-empty-box">
       <p>{{ visibleServerViews.length === 0 ? t('noServers') : t('noMatchingServers') }}</p>
@@ -111,9 +96,9 @@
         :layout-mode="themeOptions.layoutMode"
         :show-sparklines="themeOptions.showSparklines"
         :show-gpu-badges="themeOptions.showGpuBadges"
+        :show-character-art="themeOptions.showCharacterArt"
       />
     </section>
-
     <!-- WebSocket Timeout Calling Card Modal -->
     <WsTimeoutModal
       :visible="wsTimedOut"
@@ -127,6 +112,8 @@
 <script setup>
 import { ref, reactive, shallowRef, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import ServerCard from '../components/ServerCard.vue';
+import P5HeroBanner from '../components/P5HeroBanner.vue';
+import P5LoadingState from '../components/P5LoadingState.vue';
 import WsTimeoutModal from '../components/WsTimeoutModal.vue';
 import { getServers } from '../utils/api.js';
 import { getApiBases } from '../utils/config.js';

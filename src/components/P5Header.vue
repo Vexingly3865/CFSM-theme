@@ -4,12 +4,7 @@
     <div class="p5-header-inner">
       <div class="p5-brand" @click="goHome">
         <div class="p5-brand-emblem" aria-hidden="true">
-          <svg viewBox="0 0 36 36" width="32" height="32">
-            <polygon
-              points="18,2 22,13 34,13 24,20 28,33 18,25 8,33 12,20 2,13 14,13"
-              fill="currentColor"
-            />
-          </svg>
+          <img :src="phantomEmblem" alt="" class="p5-emblem-img" />
         </div>
         <div class="p5-brand-text">
           <h1 class="p5-brand-title">{{ sysConfig.site_title || 'CF Server Monitor' }}</h1>
@@ -64,7 +59,9 @@ import { useConfig } from '../composables/useConfig.js';
 import { useTheme } from '../composables/useTheme.js';
 import { useI18n } from '../composables/useI18n.js';
 import { getAdminUrl } from '../utils/config.js';
+import { PHANTOM_EMBLEM_URL } from '../utils/p5Assets.js';
 
+const phantomEmblem = PHANTOM_EMBLEM_URL;
 const props = defineProps({
   wsState: { type: String, default: 'disconnected' },
 });

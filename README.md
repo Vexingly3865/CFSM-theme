@@ -4,14 +4,14 @@
 
 ## 特性概览
 
-- **Persona 5 视觉风格**：支持暗黑（Metaverse 深夜）与亮色（预告信漫画纸）双模式，跟随后台 `preferred_theme` 与 `default_language`（中/英双语），兼容站点标题、背景图与自定义 Head/Script。
+- **Persona 5 视觉风格与角色立绘**：内置 3 套 P5 风格背景图（异世界涩谷夜 / 天鹅绒房间 / 怪盗预告信，后台未设置 `background_image` 时生效，后台背景始终优先）与 6 位怪盗团角色立绘（Joker / Oracle / Panther / Queen / Fox / Mona）及怪盗团徽章，覆盖首页主舞台、卡片 Cut-in、详情页档案立绘、预告信弹窗与加载态；同时支持在主题设置中填写自定义同人图 URL。支持暗黑与亮色双模式，跟随后台 `preferred_theme` 与 `default_language`（中/英双语），兼容站点标题、背景图与自定义 Head/Script。
 - **零 D1 额度浪费**：
   - `GET /api/config` 全生命周期仅请求一次并缓存在内存中。
   - 首页仅请求一次 `GET /api/servers`，所有实时刷新走 `wss /api/ws?subscribe=all`（按 1 秒节流批量合并渲染，等宽数字避免抖动）。
   - 首页卡片三网延迟/丢包小图严格复用 `servers[].ping` / `servers[].loss` 窗口数组，绝不逐台查历史。
   - 详情页 `/#/server/:id` 仅调用 `GET /api/server` + `GET /api/history/all?id=&hours=0.167` + `wss /api/ws?subscribe=<id>`，历史曲线与延迟/丢包全部复用该接口。
   - 支持 `visibilitychange` 隐藏断链止损、指数退避重连、`frontend_ws_timeout_minutes` 超时提示、多 `apiBase` 隔离订阅。
-- **主题个性化配置**：通过 `POST /api/theme_options` 持久化布局模式（卡片/列表）、主题强调色（Joker 猩红 / Royal 曜金 / Velvet 天鹅绒蓝 / Oracle 赛博青）、卡片密度、漫画网点纹理等选项。
+- **主题个性化配置**：通过 `POST /api/theme_options` 持久化 P5 默认背景、领衔角色立绘、自定义同人图 URL、立绘显示开关、布局模式（卡片/列表）、主题强调色（Joker 猩红 / Royal 曜金 / Velvet 天鹅绒蓝 / Oracle 赛博青）、卡片密度、漫画网点纹理等选项。
 
 ## 本地开发与构建
 
