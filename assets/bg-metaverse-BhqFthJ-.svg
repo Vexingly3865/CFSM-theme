@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8B000B"/>
+      <stop offset="38%" stop-color="#D90012"/>
+      <stop offset="72%" stop-color="#220206"/>
+      <stop offset="100%" stop-color="#07070A"/>
+    </linearGradient>
+    <linearGradient id="crimsonBeam" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#FF1E32" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#99000C" stop-opacity="0.2"/>
+    </linearGradient>
+    <pattern id="halftoneBig" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(24)">
+      <circle cx="6" cy="6" r="3.4" fill="#08080C" fill-opacity="0.32"/>
+      <circle cx="17" cy="17" r="2.2" fill="#FFFFFF" fill-opacity="0.08"/>
+    </pattern>
+    <pattern id="diagStripes" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
+      <rect width="10" height="28" fill="#000000" fill-opacity="0.18"/>
+    </pattern>
+  </defs>
+
+  <!-- Base Crimson Metaverse Sky -->
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <rect width="1920" height="1080" fill="url(#halftoneBig)"/>
+
+  <!-- Giant Diagonal Comic Slashes -->
+  <polygon points="0,0 1160,0 740,1080 0,1080" fill="#0A0A0E" fill-opacity="0.82"/>
+  <polygon points="1160,0 1240,0 820,1080 740,1080" fill="#FFFFFF" fill-opacity="0.92"/>
+  <polygon points="1240,0 1380,0 960,1080 820,1080" fill="#E60012"/>
+  <polygon points="1380,0 1408,0 988,1080 960,1080" fill="#0A0A0E"/>
+
+  <!-- Dramatic Speed Lines Burst -->
+  <g opacity="0.26" fill="#FFFFFF">
+    <polygon points="1540,260 1920,40 1920,95"/>
+    <polygon points="1540,260 1920,180 1920,210"/>
+    <polygon points="1540,260 1920,330 1920,385"/>
+    <polygon points="1540,260 1920,510 1920,540"/>
+    <polygon points="1540,260 1100,0 1180,0"/>
+    <polygon points="1540,260 850,0 905,0"/>
+    <polygon points="1540,260 1280,1080 1350,1080"/>
+    <polygon points="1540,260 1640,1080 1720,1080"/>
+  </g>
+
+  <!-- Giant Moon / Crimson Eclipse Ring -->
+  <g transform="translate(1520,250)">
+    <circle r="195" fill="#0A0A0E" stroke="#FFFFFF" stroke-width="10"/>
+    <circle r="165" fill="url(#crimsonBeam)"/>
+    <circle r="165" fill="url(#diagStripes)"/>
+    <polygon points="-240,28 240,-52 240,-20 -240,60" fill="#0A0A0E"/>
+    <polygon points="-240,40 240,-40 240,-33 -240,47" fill="#FFE600"/>
+  </g>
+
+  <!-- Floating Phantom Stars -->
+  <g fill="#FFFFFF" stroke="#0A0A0E" stroke-width="4">
+    <polygon transform="translate(260,190) rotate(-14) scale(1.1)" points="0,-36 9,-11 35,-11 14,5 22,31 0,15 -22,31 -14,5 -35,-11 -9,-11"/>
+    <polygon transform="translate(540,340) rotate(12) scale(0.75)" fill="#E60012" points="0,-36 9,-11 35,-11 14,5 22,31 0,15 -22,31 -14,5 -35,-11 -9,-11"/>
+    <polygon transform="translate(1190,150) rotate(-22) scale(0.85)" fill="#FFE600" points="0,-36 9,-11 35,-11 14,5 22,31 0,15 -22,31 -14,5 -35,-11 -9,-11"/>
+    <polygon transform="translate(1740,560) rotate(18) scale(1.05)" points="0,-36 9,-11 35,-11 14,5 22,31 0,15 -22,31 -14,5 -35,-11 -9,-11"/>
+    <polygon transform="translate(920,660) rotate(-9) scale(0.65)" fill="#E60012" points="0,-36 9,-11 35,-11 14,5 22,31 0,15 -22,31 -14,5 -35,-11 -9,-11"/>
+  </g>
+
+  <!-- Backlayer Red Skyline (Metaverse Distortion) -->
+  <g fill="#590008" opacity="0.72">
+    <rect x="40" y="610" width="120" height="470"/>
+    <rect x="190" y="540" width="95" height="540"/>
+    <rect x="315" y="630" width="150" height="450"/>
+    <polygon points="500,560 630,520 630,1080 500,1080"/>
+    <rect x="665" y="600" width="110" height="480"/>
+    <rect x="1150" y="570" width="130" height="510"/>
+    <rect x="1310" y="500" width="145" height="580"/>
+    <rect x="1485" y="590" width="120" height="490"/>
+    <rect x="1635" y="520" width="160" height="560"/>
+    <rect x="1815" y="610" width="110" height="470"/>
+  </g>
+
+  <!-- Foreground Shibuya Skyline Silhouette with Iconic Cylindrical Tower -->
+  <g fill="#08080C" stroke="#E60012" stroke-width="2.5">
+    <rect x="-10" y="720" width="165" height="370"/>
+    <rect x="140" y="650" width="130" height="440"/>
+    <!-- Cylindrical Shibuya 109-style landmark -->
+    <path d="M270,585 C270,555 410,555 410,585 L410,1090 L270,1090 Z"/>
+    <rect x="405" y="690" width="150" height="400"/>
+    <polygon points="545,740 690,700 690,1090 545,1090"/>
+    <rect x="680" y="760" width="175" height="330"/>
+    <rect x="845" y="790" width="210" height="300"/>
+    <rect x="1045" y="715" width="145" height="375"/>
+    <rect x="1180" y="645" width="155" height="445"/>
+    <polygon points="1325,580 1440,545 1440,1090 1325,1090"/>
+    <rect x="1430" y="675" width="175" height="415"/>
+    <rect x="1595" y="615" width="150" height="475"/>
+    <rect x="1735" y="700" width="195" height="390"/>
+  </g>
+
+  <!-- Glowing Comic Window Strips & Neon Billboards -->
+  <g fill="#E60012" opacity="0.85">
+    <rect x="296" y="615" width="88" height="14"/>
+    <rect x="296" y="642" width="88" height="8" fill="#FFFFFF"/>
+    <rect x="296" y="662" width="88" height="14"/>
+    <rect x="165" y="690" width="75" height="10" fill="#FFE600"/>
+    <rect x="165" y="712" width="52" height="8" fill="#FFFFFF"/>
+    <rect x="1208" y="680" width="96" height="14" fill="#FFFFFF"/>
+    <rect x="1208" y="706" width="96" height="10"/>
+    <rect x="1352" y="610" width="60" height="18" fill="#FFE600"/>
+    <rect x="1620" y="655" width="98" height="12"/>
+    <rect x="1620" y="680" width="72" height="10" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Jagged Bottom Speed Ribbon -->
+  <polygon points="0,985 680,1035 1290,960 1920,1025 1920,1080 0,1080" fill="#E60012" fill-opacity="0.88"/>
+  <polygon points="0,1025 710,1065 1310,995 1920,1055 1920,1080 0,1080" fill="#08080C"/>
+</svg>

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 460">
+  <defs>
+    <linearGradient id="qnAura" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="60%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#09090C"/>
+    </linearGradient>
+    <linearGradient id="qnMetal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="50%" stop-color="#94A3B8"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Steel-Blue & Crimson Speed Backing -->
+  <polygon points="30,64 396,22 372,434 16,452" fill="url(#qnAura)" stroke="#0A0A0E" stroke-width="6"/>
+  <polygon points="18,144 406,90 400,124 12,178" fill="#38BDF8" opacity="0.88"/>
+  <polygon points="24,334 396,288 390,316 18,362" fill="#E60012"/>
+
+  <!-- White Sticker Outline -->
+  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round">
+    <path d="M84,460 L106,304 L144,268 L134,220 C122,172 132,96 164,68 C196,46 232,46 264,68 C296,96 306,172 292,220 L282,268 L322,304 L344,460 Z"/>
+  </g>
+
+  <!-- Dark Navy Rider Armor & Studded Shoulders -->
+  <path d="M88,460 L110,302 L170,268 L254,268 L314,302 L338,460 Z" fill="#1E293B" stroke="#0A0A0E" stroke-width="5"/>
+  <polygon points="110,302 162,272 172,332 104,348" fill="#334155" stroke="#0A0A0E" stroke-width="4"/>
+  <polygon points="314,302 262,272 252,332 320,348" fill="#334155" stroke="#0A0A0E" stroke-width="4"/>
+  <!-- Metallic Studs -->
+  <circle cx="136" cy="310" r="5" fill="#E2E8F0" stroke="#0A0A0E" stroke-width="2"/>
+  <circle cx="154" cy="304" r="5" fill="#E2E8F0" stroke="#0A0A0E" stroke-width="2"/>
+  <circle cx="288" cy="310" r="5" fill="#E2E8F0" stroke="#0A0A0E" stroke-width="2"/>
+  <circle cx="270" cy="304" r="5" fill="#E2E8F0" stroke="#0A0A0E" stroke-width="2"/>
+
+  <!-- Flowing Grey-White Rider Scarf -->
+  <path d="M158,256 C192,286 236,286 270,256 L284,296 C246,326 184,326 146,296 Z" fill="#E2E8F0" stroke="#0A0A0E" stroke-width="4.5"/>
+  <path d="M242,294 L298,358 L266,386 L220,312 Z" fill="#CBD5E1" stroke="#0A0A0E" stroke-width="4"/>
+
+  <!-- Dark Chestnut Bob Hair Back -->
+  <path d="M132,226 C122,168 130,90 166,64 C194,46 232,46 260,64 C296,90 304,168 294,226 L266,240 L160,240 Z" fill="#3B2520" stroke="#0A0A0E" stroke-width="5"/>
+
+  <!-- Anime Face -->
+  <path d="M154,142 L270,142 L264,202 C260,228 234,248 212,250 C190,248 164,228 160,202 Z" fill="#FCE2D2" stroke="#0A0A0E" stroke-width="4.5"/>
+  <path d="M198,222 L226,220" fill="none" stroke="#0A0A0E" stroke-width="3.2" stroke-linecap="round"/>
+
+  <!-- Metallic Iron / Skull Masquerade Mask -->
+  <path d="M144,144 L182,134 L212,148 L242,134 L280,144 L270,184 L236,184 L212,198 L188,184 L154,184 Z" fill="url(#qnMetal)" stroke="#0A0A0E" stroke-width="4.5" stroke-linejoin="miter"/>
+  <line x1="212" y1="148" x2="212" y2="196" stroke="#0A0A0E" stroke-width="3"/>
+
+  <!-- Fierce Glowing Crimson Eyes -->
+  <polygon points="160,156 198,162 190,175 164,172" fill="#0A0A0E"/>
+  <polygon points="264,156 226,162 234,175 260,172" fill="#0A0A0E"/>
+  <ellipse cx="180" cy="166" rx="7" ry="5.5" fill="#EF4444"/>
+  <ellipse cx="244" cy="166" rx="7" ry="5.5" fill="#EF4444"/>
+  <circle cx="180" cy="166" r="2.5" fill="#0A0A0E"/>
+  <circle cx="244" cy="166" r="2.5" fill="#0A0A0E"/>
+  <circle cx="183" cy="164" r="2" fill="#FFFFFF"/>
+  <circle cx="247" cy="164" r="2" fill="#FFFFFF"/>
+
+  <!-- Front Bob Bangs & Braided Headband Crown -->
+  <path d="M138,144 C142,84 174,58 212,58 C250,58 282,84 286,144 L264,124 L250,152 L232,118 L212,154 L192,118 L174,152 L160,124 Z" fill="#4A2F29" stroke="#0A0A0E" stroke-width="4.5"/>
+  <path d="M148,104 Q212,78 276,104" fill="none" stroke="#7C5348" stroke-width="9" stroke-dasharray="10 4" stroke-linecap="round"/>
+</svg>

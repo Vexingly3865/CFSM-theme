@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 460">
+  <defs>
+    <pattern id="jkDots" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+      <circle cx="4" cy="4" r="2" fill="#09090C" fill-opacity="0.34"/>
+    </pattern>
+    <linearGradient id="jkAura" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E60012"/>
+      <stop offset="100%" stop-color="#7A000A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Dynamic Crimson Comic Backing Slash -->
+  <polygon points="36,74 396,24 366,432 14,452" fill="url(#jkAura)" stroke="#0A0A0E" stroke-width="6"/>
+  <polygon points="36,74 396,24 366,432 14,452" fill="url(#jkDots)"/>
+  <polygon points="22,126 408,70 400,114 14,170" fill="#FFFFFF" opacity="0.92"/>
+  <polygon points="28,320 398,274 392,302 22,348" fill="#0A0A0E"/>
+
+  <!-- White Sticker Silhouette Outline -->
+  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round">
+    <path d="M90,460 L108,308 L142,272 L124,220 C102,190 100,140 124,102 C148,66 192,48 238,56 C284,64 316,102 314,154 C312,188 296,216 280,236 L278,270 L330,308 L352,460 Z"/>
+  </g>
+
+  <!-- Sweeping Black Tailcoat & Popped High Collar -->
+  <path d="M88,460 L110,304 L168,266 L264,266 L328,306 L354,460 Z" fill="#111117" stroke="#09090C" stroke-width="5"/>
+  <!-- Red Inner Coat Lining -->
+  <polygon points="154,274 188,365 148,460 118,460 132,318" fill="#B8000E"/>
+  <polygon points="274,274 246,365 288,460 322,460 302,318" fill="#B8000E"/>
+  <!-- High Popped Tailcoat Collar -->
+  <path d="M148,276 L132,208 L184,236 L214,296 Z" fill="#181820" stroke="#09090C" stroke-width="4"/>
+  <path d="M276,276 L296,210 L246,236 L216,296 Z" fill="#181820" stroke="#09090C" stroke-width="4"/>
+  <!-- Grey High-Neck Vest & Buttons -->
+  <polygon points="178,270 250,270 242,460 186,460" fill="#2A2B36" stroke="#09090C" stroke-width="4"/>
+  <polygon points="196,270 232,270 214,322" fill="#F2F2F7"/>
+  <circle cx="214" cy="346" r="5" fill="#D4D4DF"/>
+  <circle cx="214" cy="384" r="5" fill="#D4D4DF"/>
+  <circle cx="214" cy="422" r="5" fill="#D4D4DF"/>
+
+  <!-- Neck & Cel Shadow -->
+  <path d="M188,224 L240,224 L242,282 L186,282 Z" fill="#F6DAC8" stroke="#09090C" stroke-width="4"/>
+  <polygon points="188,224 240,224 238,256 188,244" fill="#D4A993"/>
+
+  <!-- Back Spiky Jet-Black Hair -->
+  <path d="M126,184 C98,166 96,120 124,94 C132,62 174,42 222,46 C268,42 308,72 316,118 C332,148 318,192 292,216 L274,232 L146,232 Z" fill="#0D0D12" stroke="#09090C" stroke-width="5"/>
+
+  <!-- Anime Face Jawline -->
+  <path d="M154,142 L274,142 L268,204 C264,228 236,252 214,254 C190,252 162,228 158,204 Z" fill="#FCE2D2" stroke="#09090C" stroke-width="4.5"/>
+  <!-- Cheek & Nose Cel Shading -->
+  <polygon points="154,142 182,142 178,226 158,204" fill="#E3BCA6" opacity="0.55"/>
+  <path d="M214,186 L210,204 L218,206" fill="none" stroke="#9E7462" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- Confident Phantom Smirk -->
+  <path d="M196,224 Q216,233 236,220" fill="none" stroke="#0A0A0E" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M226,224 Q234,222 238,218" fill="none" stroke="#E60012" stroke-width="1.8" stroke-linecap="round"/>
+
+  <!-- Iconic Pointed White Domino Mask -->
+  <path d="M138,148 L184,136 L214,154 L244,136 L290,148 L272,184 L236,180 L214,196 L192,180 L156,184 Z" fill="#FFFFFF" stroke="#0A0A0E" stroke-width="4.5" stroke-linejoin="miter"/>
+  <polygon points="138,148 168,143 156,184" fill="#DCDCE6"/>
+  <polygon points="290,148 260,143 272,184" fill="#DCDCE6"/>
+
+  <!-- Sharp Eyes Inside Mask -->
+  <polygon points="160,156 198,160 190,174 166,171" fill="#09090C"/>
+  <polygon points="268,156 230,160 238,174 262,171" fill="#09090C"/>
+  <!-- Piercing Silver-Grey Irises -->
+  <ellipse cx="180" cy="165" rx="7" ry="5.5" fill="#94A3B8"/>
+  <ellipse cx="248" cy="165" rx="7" ry="5.5" fill="#94A3B8"/>
+  <circle cx="180" cy="165" r="2.8" fill="#09090C"/>
+  <circle cx="248" cy="165" r="2.8" fill="#09090C"/>
+  <circle cx="183" cy="163" r="2" fill="#FFFFFF"/>
+  <circle cx="251" cy="163" r="2" fill="#FFFFFF"/>
+
+  <!-- Messy Spiky Front Bangs & White Cel Highlights -->
+  <path d="M126,136 C132,88 176,58 228,62 C276,66 306,96 304,144 L286,120 L274,150 L256,112 L236,154 L218,108 L196,152 L174,114 L154,150 L142,122 Z" fill="#121219" stroke="#09090C" stroke-width="4.5" stroke-linejoin="miter"/>
+  <!-- Stylized Anime Hair Sheen -->
+  <polygon points="164,86 196,76 184,96 156,102" fill="#FFFFFF" opacity="0.22"/>
+  <polygon points="222,74 264,82 252,98 214,90" fill="#FFFFFF" opacity="0.22"/>
+
+  <!-- Iconic Crimson Red Gloved Hand Adjusting Mask Edge -->
+  <g transform="translate(268,196) rotate(-14)">
+    <path d="M12,118 L24,42 L10,12 C12,2 24,2 28,12 L34,34 L42,6 C46,-2 56,0 56,12 L52,40 L64,18 C70,12 78,18 74,28 L60,64 L54,124 Z" fill="#E60012" stroke="#09090C" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M24,46 L54,54" stroke="#99000C" stroke-width="3"/>
+    <polygon points="16,96 54,104 52,120 12,112" fill="#09090C"/>
+  </g>
+
+  <!-- Corner Comic Star -->
+  <polygon transform="translate(68,96) rotate(-16)" points="0,-24 6,-7 24,-7 10,4 15,21 0,10 -15,21 -10,4 -24,-7 -6,-7" fill="#FFE600" stroke="#0A0A0E" stroke-width="3.5"/>
+</svg>
