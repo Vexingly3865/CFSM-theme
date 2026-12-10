@@ -1,0 +1,104 @@
+name: Build and Publish Persona 5 Theme to dist
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cfsm-theme-dist-publish
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Read source commit message
+        id: commit_meta
+        shell: bash
+        run: |
+          COMMIT_MSG="$(git log -1 --pretty=%s)"
+          if [ -z "$COMMIT_MSG" ]; then
+            COMMIT_MSG="Build static theme"
+          fi
+          {
+            echo "message<<EOF"
+            echo "$COMMIT_MSG"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build static assets
+        env:
+          API_BASE: ${{ secrets.API_BASE }}
+          TITLE: ${{ secrets.TITLE }}
+          BACKGROUND_IMAGE: ${{ secrets.BACKGROUND_IMAGE }}
+          CSP_API: ${{ secrets.CSP_API }}
+          CSP_STATIC: ${{ secrets.CSP_STATIC }}
+        run: npm run build
+
+      - name: Verify build output structure (only index.html + assets/)
+        shell: bash
+        run: |
+          test -f dist/index.html
+          test -d dist/assets
+          EXTRA=$(find dist -mindepth 1 -maxdepth 1 ! -name 'index.html' ! -name 'assets')
+          if [ -n "$EXTRA" ]; then
+            echo "Unexpected files in dist/: $EXTRA"
+            exit 1
+          fi
+
+      - name: Append build commit to dist branch (preserving history)
+        env:
+          COMMIT_MESSAGE: ${{ steps.commit_meta.outputs.message }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "${GITHUB_ACTOR}"
+          git config user.email "${GITHUB_ACTOR_ID}+${GITHUB_ACTOR}@users.noreply.github.com"
+
+          WORKTREE_DIR="$(mktemp -d)"
+
+          if git ls-remote --exit-code --heads origin dist >/dev/null 2>&1; then
+            git fetch origin dist:refs/remotes/origin/dist
+            git worktree add -B dist "$WORKTREE_DIR" origin/dist
+          else
+            git worktree add --orphan -b dist "$WORKTREE_DIR"
+          fi
+
+          # Remove previous tracked artifacts in dist worktree without touching .git
+          find "$WORKTREE_DIR" -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+
+          # Copy strictly index.html and assets/
+          cp dist/index.html "$WORKTREE_DIR/index.html"
+          cp -R dist/assets "$WORKTREE_DIR/assets"
+
+          pushd "$WORKTREE_DIR" >/dev/null
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes in build output; skipping commit."
+          else
+            git commit -m "$COMMIT_MESSAGE"
+            git push origin dist
+          fi
+          popd >/dev/null
+
+          git worktree remove --force "$WORKTREE_DIR"

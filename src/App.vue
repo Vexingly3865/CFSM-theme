@@ -1,0 +1,122 @@
+<template>
+  <div class="p5-app-shell">
+    <div class="p5-bg-layer" aria-hidden="true" />
+    <div class="p5-halftone-layer" aria-hidden="true" />
+
+    <P5Header
+      :ws-state="activeWsState"
+      @open-theme-drawer="drawerOpen = true"
+    />
+
+    <!-- Booting /api/config -->
+    <main v-if="configLoading && !configLoaded" class="p5-main">
+      <section class="p5-loading-box">
+        <div class="p5-loading-star" aria-hidden="true">★</div>
+        <div class="p5-loading-text">{{ t('loading') }}</div>
+      </section>
+    </main>
+
+    <!-- Config fatal error (exposed clearly, never silent redirect) -->
+    <main v-else-if="configError && !configLoaded" class="p5-main">
+      <section class="p5-error-banner" role="alert">
+        <div class="p5-error-head">
+          <span class="p5-error-code">CONFIG ERR {{ configError.status || 'NET' }}</span>
+          <strong>{{ t('loadError') }}</strong>
+        </div>
+        <p class="p5-error-msg">{{ configError.message }}</p>
+        <p v-if="!configError.status" class="p5-error-hint">{{ t('corsHint') }}</p>
+        <button type="button" class="p5-btn p5-btn-primary" @click="bootApp">
+          {{ t('retry') }}
+        </button>
+      </section>
+    </main>
+
+    <!-- Main Router View (mounted only after /api/config loaded once) -->
+    <RouterView v-else v-slot="{ Component }">
+      <component :is="Component" @ws-state="activeWsState = $event" />
+    </RouterView>
+
+    <P5Footer />
+
+    <!-- Theme Options Drawer (POST /api/theme_options) -->
+    <ThemeOptionsDrawer :open="drawerOpen" @close="drawerOpen = false" />
+
+    <!-- Turnstile Gate (rendered ONLY when sysConfig.turnstile_enabled === true and requested by http.js) -->
+    <TurnstileGate
+      v-if="sysConfig.turnstile_enabled === true"
+      :visible="turnstileVisible"
+      :site-key="sysConfig.turnstile_site_key"
+      @verified="handleTurnstileVerified"
+      @error="handleTurnstileError"
+    />
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue';
+import { RouterView } from 'vue-router';
+import P5Header from './components/P5Header.vue';
+import P5Footer from './components/P5Footer.vue';
+import ThemeOptionsDrawer from './components/ThemeOptionsDrawer.vue';
+import TurnstileGate from './components/TurnstileGate.vue';
+import { useConfig } from './composables/useConfig.js';
+import { useTheme } from './composables/useTheme.js';
+import { useI18n } from './composables/useI18n.js';
+import { configureHttpAuth } from './utils/http.js';
+
+const { sysConfig, configLoaded, configLoading, configError, ensureConfigLoaded } = useConfig();
+const { initThemeFromConfig } = useTheme();
+const { initLanguageFromConfig, t } = useI18n();
+
+const activeWsState = ref('disconnected');
+const drawerOpen = ref(false);
+const turnstileVisible = ref(false);
+
+let turnstileResolve = null;
+let turnstileReject = null;
+
+function requestTurnstileFromUser() {
+  turnstileVisible.value = true;
+  return new Promise((resolve, reject) => {
+    turnstileResolve = resolve;
+    turnstileReject = reject;
+  });
+}
+
+function handleTurnstileVerified(token) {
+  turnstileVisible.value = false;
+  if (turnstileResolve) {
+    const res = turnstileResolve;
+    turnstileResolve = null;
+    turnstileReject = null;
+    res(token);
+  }
+}
+
+function handleTurnstileError(err) {
+  if (turnstileReject) {
+    const rej = turnstileReject;
+    turnstileResolve = null;
+    turnstileReject = null;
+    rej(err);
+  }
+}
+
+async function bootApp() {
+  configureHttpAuth({
+    onNeedTurnstile: requestTurnstileFromUser,
+  });
+
+  try {
+    const cfg = await ensureConfigLoaded();
+    initLanguageFromConfig(cfg.default_language);
+    initThemeFromConfig(cfg);
+  } catch {
+    // Error is exposed via configError banner
+  }
+}
+
+onMounted(() => {
+  bootApp();
+});
+</script>
