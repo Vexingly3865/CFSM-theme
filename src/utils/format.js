@@ -34,7 +34,7 @@ export function formatBytes(bytes, decimals = 2) {
   if (!Number.isFinite(num) || num < 0) return '--';
   if (num === 0) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
-  const i = Math.min(Math.floor(Math.log(num) / Math.log(1024)), units.length - 1);
+  const i = Math.min(Math.max(0, Math.floor(Math.log(num) / Math.log(1024))), units.length - 1);
   const val = num / Math.pow(1024, i);
   return `${val.toFixed(i === 0 ? 0 : decimals)} ${units[i]}`;
 }
@@ -44,7 +44,7 @@ export function formatSpeed(bytesPerSec) {
   if (!Number.isFinite(num) || num < 0) return '--';
   if (num === 0) return '0 B/s';
   const units = ['B/s', 'KB/s', 'MB/s', 'GB/s', 'TB/s'];
-  const i = Math.min(Math.floor(Math.log(num) / Math.log(1024)), units.length - 1);
+  const i = Math.min(Math.max(0, Math.floor(Math.log(num) / Math.log(1024))), units.length - 1);
   const val = num / Math.pow(1024, i);
   return `${val.toFixed(i === 0 ? 0 : val >= 100 ? 0 : 1)} ${units[i]}`;
 }
@@ -181,19 +181,21 @@ export function getNetChannelDefs(sysConfig = {}, lang = 'zh') {
       pingField: 'ping_cu',
       lossField: 'loss_cu',
       label: sysConfig.custom_cu_name || (isZh ? '联通' : 'CU'),
-      color: '#FFE600',
+      color: '#2282e2',
     },
     {
       key: 'cm',
       pingField: 'ping_cm',
       lossField: 'loss_cm',
       label: sysConfig.custom_cm_name || (isZh ? '移动' : 'CM'),
-      color: '#00E5FF',
+      color: '#0ba47c',
     },
     {
-      key: 'bgp',
-      pingField: 'ping_bgp',
-      lossField: 'loss_bgp',
+      key: 'bd',
+      pingField: 'ping_bd',
+      lossField: 'loss_bd',
+      altPingFields: ['ping_bgp', 'bgp'],
+      altLossFields: ['loss_bgp', 'bgp'],
       label: sysConfig.custom_bgp_name || 'BGP',
       color: '#C084FC',
     },
@@ -243,45 +245,41 @@ export function resolveFlagUrl(countryCode) {
   return `/flags/${code}.svg`;
 }
 
+// Match the default skin's case-sensitive filenames, including non-SVG assets.
+const OS_ICONS = [
+  [/debian/i, 'os-debian.svg'],
+  [/ubuntu|elementary/i, 'os-ubuntu.svg'],
+  [/cent\s?os/i, 'os-centos.svg'],
+  [/rocky/i, 'os-rocky.svg'],
+  [/alma/i, 'os-alma.svg'],
+  [/fedora/i, 'os-fedora.svg'],
+  [/alpine/i, 'os-alpine.webp'],
+  [/\barch/i, 'os-arch.svg'],
+  [/suse/i, 'os-openSUSE.svg'],
+  [/windows|win(32|64|10|11| server)/i, 'os-windows.svg'],
+  [/darwin|mac\s?os|os x/i, 'os-macos.svg'],
+  [/red\s?hat|rhel/i, 'os-redhat.svg'],
+  [/oracle/i, 'os-oracle.svg'],
+  [/kali|kail/i, 'os-kail.svg'],
+  [/nix\s?os/i, 'os-nix.svg'],
+  [/gentoo/i, 'os-gentoo.svg'],
+  [/mint/i, 'os-mint.svg'],
+  [/manjaro/i, 'os-manjaro-.svg'],
+  [/armbian|armbox/i, 'os-armbian.png'],
+  [/open[ -]?wrt|immortal|[qk]wrt/i, 'os-openwrt.svg'],
+  [/istore/i, 'os-istore.png'],
+  [/synology|\bdsm\b/i, 'os-synology.ico'],
+  [/proxmox|\bpve\b/i, 'os-proxmox.ico'],
+  [/opencloud/i, 'os-opencloud.svg'],
+  [/alibaba|aliyun|alinux|anolis|阿里|龙蜥/i, 'os-alibaba.svg'],
+];
+
 export function resolveOsIconUrl(osValue) {
-  if (!osValue || typeof osValue !== 'string') return '';
-  const raw = osValue.trim();
+  const raw = typeof osValue === 'string' ? osValue.trim() : '';
   if (!raw) return '';
-  // If already a filename (e.g. ubuntu.svg / debian.png)
-  if (/\.(svg|png|webp|ico)$/i.test(raw)) {
-    const clean = raw.replace(/^\/?(os-icons\/)?/i, '');
-    return `/os-icons/${clean}`;
-  }
-  const lower = raw.toLowerCase();
-  const known = [
-    ['ubuntu', 'ubuntu.svg'],
-    ['debian', 'debian.svg'],
-    ['centos', 'centos.svg'],
-    ['rocky', 'rocky.svg'],
-    ['alma', 'almalinux.svg'],
-    ['fedora', 'fedora.svg'],
-    ['alpine', 'alpine.svg'],
-    ['arch', 'arch.svg'],
-    ['opensuse', 'opensuse.svg'],
-    ['suse', 'opensuse.svg'],
-    ['freebsd', 'freebsd.svg'],
-    ['windows', 'windows.svg'],
-    ['darwin', 'macos.svg'],
-    ['macos', 'macos.svg'],
-    ['redhat', 'redhat.svg'],
-    ['rhel', 'redhat.svg'],
-    ['oracle', 'oracle.svg'],
-    ['kali', 'kali.svg'],
-    ['nixos', 'nixos.svg'],
-    ['gentoo', 'gentoo.svg'],
-    ['linux', 'linux.svg'],
-  ];
-  for (const [needle, file] of known) {
-    if (lower.includes(needle)) {
-      return `/os-icons/${file}`;
-    }
-  }
-  return '/os-icons/linux.svg';
+  const file = raw.match(/^\/?(?:os-icons\/)?([\w.-]+\.(?:svg|png|webp|ico))$/i)?.[1];
+  const icon = file || OS_ICONS.find(([pattern]) => pattern.test(raw))?.[1] || 'os-unknown.svg';
+  return '/os-icons/' + icon;
 }
 
 export function formatTimeShort(tsMs, showDate = false) {

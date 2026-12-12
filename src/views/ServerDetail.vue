@@ -7,13 +7,14 @@
       </button>
 
       <!-- Permitted History Time Ranges ONLY -->
-      <div class="p5-range-bar" role="group" aria-label="History time range">
+      <div class="p5-range-bar" role="group" :aria-label="t('historyRange')">
         <button
           v-for="hr in ALLOWED_HISTORY_HOURS"
           :key="hr"
           type="button"
           class="p5-range-btn tabular-nums"
           :class="{ 'is-active': selectedHours === hr }"
+          :aria-pressed="selectedHours === hr"
           :disabled="historyLoading"
           @click="selectHours(hr)"
         >
@@ -41,13 +42,8 @@
       <!-- Hero Dossier Card with Phantom Thief Standee -->
       <section class="p5-dossier" :class="{ 'has-character': themeOptions.showCharacterArt }">
         <div v-if="themeOptions.showCharacterArt" class="p5-dossier-standee" aria-hidden="true">
-          <div class="p5-dossier-cutin-tag">{{ t('hero.dossierAnalyze') }}</div>
-          <img
-            :src="dossierCharacter.image"
-            :alt="dossierCharacter.codename"
-            class="p5-dossier-char-img"
-          />
-          <span class="p5-dossier-char-code">{{ dossierCharacter.codename }}</span>
+          <CharacterArt :character="serverCharacter" />
+          <span class="p5-dossier-char-code">{{ serverCharacter.codename }}</span>
         </div>
         <div class="p5-dossier-top">
           <div class="p5-dossier-ident">
@@ -66,7 +62,7 @@
               variant="os"
             />
             <div>
-              <h2 class="p5-dossier-name">{{ serverView.name }}</h2>
+              <h2 class="p5-dossier-name"><ServerName :name="serverView.name" /></h2>
               <div class="p5-dossier-tags">
                 <span v-if="serverView.region" class="p5-meta-chip">{{ serverView.region }}</span>
                 <span v-if="serverView.group" class="p5-meta-chip is-group">{{ serverView.group }}</span>
@@ -94,7 +90,7 @@
               <div class="p5-bar-fill is-cpu" :style="{ width: `${clampPct(serverView.cpuUsage)}%` }" />
             </div>
             <span class="p5-kpi-sub tabular-nums">
-              {{ serverView.cpuCores ? `${serverView.cpuCores} Cores` : (serverView.arch || '--') }}
+              {{ serverView.cpuCores ? `${serverView.cpuCores}${t("cores")}` : (serverView.arch || '--') }}
             </span>
           </div>
 
@@ -139,13 +135,17 @@
           <div class="p5-spec-item">
             <span class="p5-spec-k">{{ t('netSpeed') }}</span>
             <span class="p5-spec-v tabular-nums">
-              ↑ {{ formatSpeed(serverView.netOut) }} · ↓ {{ formatSpeed(serverView.netIn) }}
+              <span class="p5-rate">↑ {{ formatSpeed(serverView.netOut) }}</span>
+              <span class="p5-separator"> · </span>
+              <span class="p5-rate">↓ {{ formatSpeed(serverView.netIn) }}</span>
             </span>
           </div>
-          <div class="p5-spec-item">
+          <div v-if="serverView.showTraffic" class="p5-spec-item">
             <span class="p5-spec-k">{{ t('traffic') }}</span>
             <span class="p5-spec-v tabular-nums">
-              ↑ {{ formatBytes(serverView.totalOut) }} · ↓ {{ formatBytes(serverView.totalIn) }}
+              <span class="p5-rate">↑ {{ formatBytes(serverView.totalOut) }}</span>
+              <span class="p5-separator"> · </span>
+              <span class="p5-rate">↓ {{ formatBytes(serverView.totalIn) }}</span>
             </span>
           </div>
           <div class="p5-spec-item">
@@ -295,7 +295,8 @@
     </template>
 
     <WsTimeoutModal
-      :visible="wsTimedOut"
+      :character="serverCharacter"
+      :visible="timeoutPrompt"
       :minutes="timeoutMinutesValue"
       @continue="resumeAfterTimeout"
       @stay-paused="stayPausedAfterTimeout"
@@ -306,12 +307,15 @@
 <script setup>
 import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import CharacterArt from '../components/CharacterArt.vue';
 import FlagOsIcon from '../components/FlagOsIcon.vue';
+import ServerName from '../components/ServerName.vue';
 import HistoryChart from '../components/HistoryChart.vue';
 import P5LoadingState from '../components/P5LoadingState.vue';
 import WsTimeoutModal from '../components/WsTimeoutModal.vue';
 import { ALLOWED_HISTORY_HOURS, getHistoryAll, getServer } from '../utils/api.js';
 import { getApiBaseByIndex } from '../utils/config.js';
+import { getServerCharacter } from '../utils/serverCharacters.js';
 import {
   classifyProbeValue,
   formatBytes,
@@ -330,7 +334,6 @@ import {
 import { useConfig } from '../composables/useConfig.js';
 import { useTheme } from '../composables/useTheme.js';
 import { useI18n } from '../composables/useI18n.js';
-import { pickCardCharacter } from '../utils/p5Assets.js';
 import {
   extractDiskIo,
   extractSampleMetrics,
@@ -366,7 +369,9 @@ let activeAbortController = null;
 
 const currentServerId = computed(() => String(route.params.id || ''));
 const currentBase = computed(() => getApiBaseByIndex(route.query.base || 0));
-const dossierCharacter = computed(() => pickCardCharacter(currentServerId.value));
+const serverCharacter = computed(() =>
+  getServerCharacter(`${currentBase.value.index}:${currentServerId.value}`, route.query.thief)
+);
 
 const serverView = computed(() => {
   if (!rawServer.value) return null;
@@ -435,8 +440,8 @@ function normalizeHistoryRow(row) {
         : null;
 
   const cpu = Number(row.cpu ?? row.cpu_usage ?? row.cpu_percent ?? 0);
-  const netIn = Number(row.net_in ?? row.network_rx ?? row.speed_in ?? 0);
-  const netOut = Number(row.net_out ?? row.network_tx ?? row.speed_out ?? 0);
+  const netIn = Number(row.net_in_speed ?? row.net_in ?? row.network_rx ?? row.speed_in ?? 0);
+  const netOut = Number(row.net_out_speed ?? row.net_out ?? row.network_tx ?? row.speed_out ?? 0);
 
   // Disk IO strictly from `disk` object
   let diskObj = row.disk;
@@ -493,14 +498,14 @@ const computeSeries = computed(() => {
     {
       key: 'cpu',
       label: t('cpu'),
-      color: '#E60012',
+      color: '#ec2843',
       values: rows.map((r) => r._cpu),
       latestDisplay: last?._cpu !== null ? formatPercent(last._cpu, 1) : '--',
     },
     {
       key: 'ram',
       label: t('ram'),
-      color: '#FFE600',
+      color: '#2784ec',
       values: rows.map((r) => r._ramPct),
       latestDisplay: last?._ramPct !== null ? formatPercent(last._ramPct, 1) : '--',
     },
@@ -511,7 +516,7 @@ const computeSeries = computed(() => {
     list.push({
       key: 'swap',
       label: t('swap'),
-      color: '#00E5FF',
+      color: '#08b086',
       values: rows.map((r) => r._swapPct),
       latestDisplay: last?._swapPct !== null ? formatPercent(last._swapPct, 1) : '--',
     });
@@ -527,14 +532,14 @@ const networkSeries = computed(() => {
     {
       key: 'net_out',
       label: t('charts.upload'),
-      color: '#E60012',
+      color: '#ec2843',
       values: rows.map((r) => r._netOut),
       latestDisplay: last?._netOut !== null ? formatSpeed(last._netOut) : '--',
     },
     {
       key: 'net_in',
       label: t('charts.download'),
-      color: '#00E5FF',
+      color: '#08b086',
       values: rows.map((r) => r._netIn),
       latestDisplay: last?._netIn !== null ? formatSpeed(last._netIn) : '--',
     },
@@ -562,14 +567,14 @@ const diskIoSeries = computed(() => {
     {
       key: 'disk_read',
       label: t('read'),
-      color: '#FFE600',
+      color: '#2784ec',
       values: rows.map((r) => (r._diskIo ? r._diskIo.read : null)),
       latestDisplay: lastRead !== null ? formatSpeed(lastRead) : '--',
     },
     {
       key: 'disk_write',
       label: t('write'),
-      color: '#E60012',
+      color: '#ec2843',
       values: rows.map((r) => (r._diskIo ? r._diskIo.write : null)),
       latestDisplay: lastWrite !== null ? formatSpeed(lastWrite) : '--',
     },
@@ -638,7 +643,7 @@ const activeGpus = computed(() => {
 });
 
 function formatGpuEntries(info) {
-  if (!info) return {};
+  if (info == null) return {};
   if (typeof info === 'string') return { Info: info };
   if (typeof info !== 'object') return { Value: String(info) };
   const result = {};
@@ -738,7 +743,7 @@ function handleWsBatchFlush(batch) {
 
 const {
   connectionState,
-  wsTimedOut,
+  timeoutPrompt,
   timeoutMinutesValue,
   connect: connectWs,
   disconnect: disconnectWs,
@@ -748,10 +753,11 @@ const {
   throttleMs: 1000,
   onBatchFlush: handleWsBatchFlush,
   onVisibilityResume: async () => {
-    // Visibility restored: refresh /api/server + /api/history/all once, then reconnect subscribe=<id>
+    // Visibility restored: refresh /api/server once, then reconnect subscribe=<id>
     try {
       loadError.value = null;
-      await fetchServerAndHistory(selectedHours.value);
+      const response = await getServer(currentServerId.value, currentBase.value, { signal: activeAbortController.signal });
+      rawServer.value = normalizeServerRecord(response?.server || response?.data || response, currentBase.value.index);
       return [
         {
           base: currentBase.value,

@@ -1,133 +1,58 @@
 import bgMetaverse from '../assets/p5/bg-metaverse.svg';
 import bgVelvet from '../assets/p5/bg-velvet.svg';
 import bgCalling from '../assets/p5/bg-calling.svg';
-import phantomEmblem from '../assets/p5/phantom-emblem.svg';
+import atlasA from '../assets/p5/print/persona5-atlas-01.webp';
+import atlasB from '../assets/p5/print/persona5-atlas-02.webp';
+import atlasC from '../assets/p5/print/persona5-atlas-03.webp';
+import noir from '../assets/p5/print/noir.webp';
+import cover from '../assets/p5/print/hero-tech.webp';
+import mask from '../assets/p5/mask.svg';
 
-import charJoker from '../assets/p5/char-joker.svg';
-import charOracle from '../assets/p5/char-oracle.svg';
-import charPanther from '../assets/p5/char-panther.svg';
-import charQueen from '../assets/p5/char-queen.svg';
-import charFox from '../assets/p5/char-fox.svg';
-import charMona from '../assets/p5/char-mona.svg';
-
-export const PHANTOM_EMBLEM_URL = phantomEmblem;
+export const PHANTOM_EMBLEM_URL = mask;
+export const JOKER_BANNER = cover;
 
 export const P5_BACKGROUNDS = {
-  metaverse: {
-    id: 'metaverse',
-    url: bgMetaverse,
-    labelKey: 'drawer.bgMetaverse',
-  },
-  velvet: {
-    id: 'velvet',
-    url: bgVelvet,
-    labelKey: 'drawer.bgVelvet',
-  },
-  calling: {
-    id: 'calling',
-    url: bgCalling,
-    labelKey: 'drawer.bgCalling',
-  },
-  none: {
-    id: 'none',
-    url: '',
-    labelKey: 'drawer.bgNone',
-  },
+  metaverse: { id: 'metaverse', url: bgMetaverse, labelKey: 'drawer.bgMetaverse' },
+  velvet: { id: 'velvet', url: bgVelvet, labelKey: 'drawer.bgVelvet' },
+  calling: { id: 'calling', url: bgCalling, labelKey: 'drawer.bgCalling' },
+  none: { id: 'none', url: '', labelKey: 'drawer.bgNone' },
 };
 
-export const P5_CHARACTERS = {
-  joker: {
-    id: 'joker',
-    codename: 'JOKER',
-    roleZh: '怪盗团团长',
-    roleEn: 'PHANTOM LEADER',
-    quoteZh: '「全节点锁定，准备夺取监控心脏。」',
-    quoteEn: '"Show me your true form. All telemetry locked."',
-    color: '#E60012',
-    image: charJoker,
-    cutinPosition: '50% 34%',
-  },
-  oracle: {
-    id: 'oracle',
-    codename: 'ORACLE',
-    roleZh: '黑客领航员',
-    roleEn: 'NAVIGATOR',
-    quoteZh: '「全频段扫描完成！实时链路畅通无阻。」',
-    quoteEn: '"Full-spectrum scan complete! Live link is green."',
-    color: '#39FF14',
-    image: charOracle,
-    cutinPosition: '50% 35%',
-  },
-  panther: {
-    id: 'panther',
-    codename: 'PANTHER',
-    roleZh: '猩红先锋',
-    roleEn: 'CRIMSON VANGUARD',
-    quoteZh: '「异常波动？交给怪盗团一口气扫清！」',
-    quoteEn: '"Spikes detected? Let us clear the stage!"',
-    color: '#EC4899',
-    image: charPanther,
-    cutinPosition: '50% 34%',
-  },
-  queen: {
-    id: 'queen',
-    codename: 'QUEEN',
-    roleZh: '战术参谋',
-    roleEn: 'TACTICIAN',
-    quoteZh: '「各节点状态井然有序，持续保持压制。」',
-    quoteEn: '"Formation holds steady. Maintaining tactical oversight."',
-    color: '#38BDF8',
-    image: charQueen,
-    cutinPosition: '50% 34%',
-  },
-  fox: {
-    id: 'fox',
-    codename: 'FOX',
-    roleZh: '绘师斥候',
-    roleEn: 'ARTIST SCOUT',
-    quoteZh: '「如此优雅的曲线，正是系统的美学。」',
-    quoteEn: '"Observe the symmetry of these telemetry curves."',
-    color: '#3B82F6',
-    image: charFox,
-    cutinPosition: '50% 34%',
-  },
-  mona: {
-    id: 'mona',
-    codename: 'MONA',
-    roleZh: '向导黑猫',
-    roleEn: 'PHANTOM GUIDE',
-    quoteZh: '「干得漂亮！别忘了及时巡检每一台节点！」',
-    quoteEn: '"Looking cool! Keep an eye on every node!"',
-    color: '#FACC15',
-    image: charMona,
-    cutinPosition: '50% 44%',
-  },
-};
+// Source rectangles keep eyes in frame on both narrow card strips and wide covers.
+const dimensions = new Map([
+  [atlasA, [1672, 941]],
+  [atlasB, [1536, 1024]],
+  [atlasC, [1536, 1024]],
+  [noir, [3000, 1680]],
+]);
 
-export const P5_CHARACTER_LIST = Object.values(P5_CHARACTERS);
-
-export function getCharacterById(id) {
-  return P5_CHARACTERS[id] || P5_CHARACTERS.joker;
+function portrait(id, sheet, crop) {
+  const [width, height] = dimensions.get(sheet);
+  return { id, codename: id.toUpperCase(), sheet, width, height, crop, mirror: sheet !== noir };
 }
 
-/**
- * Deterministic Phantom Thief party member assignment for each server card.
- */
-export function pickCardCharacter(serverId) {
-  const str = String(serverId ?? '0');
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
-  }
-  return P5_CHARACTER_LIST[hash % P5_CHARACTER_LIST.length];
+export const P5_CHARACTER_LIST = [
+  portrait('joker', atlasA, '12 22 672 320'),
+  portrait('panther', atlasA, '848 480 548 298'),
+  portrait('fox', atlasB, '24 20 716 300'),
+  portrait('queen', atlasB, '784 22 728 316'),
+  portrait('oracle', atlasB, '26 534 714 326'),
+  portrait('skull', atlasA, '850 16 638 353'),
+  portrait('mona', atlasA, '16 490 752 370'),
+  portrait('crow', atlasB, '782 530 728 308'),
+  portrait('noir', noir, '1480 385 1510 750'),
+  portrait('violet', atlasC, '20 30 716 340'),
+];
+
+export const P5_CHARACTERS = Object.fromEntries(P5_CHARACTER_LIST.map(char => [char.id, char]));
+
+export function getCharacterById(id) {
+  return typeof id === 'string' && Object.hasOwn(P5_CHARACTERS, id)
+    ? P5_CHARACTERS[id] : P5_CHARACTERS.joker;
 }
 
 export function sanitizeImageUrl(raw) {
   if (typeof raw !== 'string') return '';
   const trimmed = raw.trim();
-  if (!trimmed) return '';
-  if (/^(https?:\/\/|\/|\.\/|data:image\/)/i.test(trimmed)) {
-    return trimmed;
-  }
-  return '';
+  return /^(https?:\/\/|\/|\.\/|data:image\/)/i.test(trimmed) ? trimmed : '';
 }

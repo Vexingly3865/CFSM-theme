@@ -2,7 +2,7 @@
   <div v-if="visible" class="p5-modal-backdrop" role="dialog" aria-modal="true">
     <div class="p5-calling-card p5-turnstile-modal">
       <div class="p5-calling-cutin" aria-hidden="true">
-        <img :src="oracleImg" alt="" class="p5-calling-cutin-img" />
+        <CharacterArt v-if="themeOptions.showCharacterArt" :character="P5_CHARACTERS.joker" />
         <img :src="phantomEmblem" alt="" class="p5-calling-crest" />
       </div>
       <div class="p5-calling-ribbon">SECURITY PROTOCOL</div>
@@ -33,7 +33,7 @@ import { useI18n } from '../composables/useI18n.js';
 import { useTheme } from '../composables/useTheme.js';
 import { P5_CHARACTERS, PHANTOM_EMBLEM_URL } from '../utils/p5Assets.js';
 
-const oracleImg = P5_CHARACTERS.oracle.image;
+import CharacterArt from './CharacterArt.vue';
 const phantomEmblem = PHANTOM_EMBLEM_URL;
 
 const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
@@ -46,7 +46,7 @@ const props = defineProps({
 const emit = defineEmits(['verified', 'error']);
 
 const { t } = useI18n();
-const { resolvedMode } = useTheme();
+const { resolvedMode, themeOptions } = useTheme();
 
 const containerEl = ref(null);
 const loadingScript = ref(false);

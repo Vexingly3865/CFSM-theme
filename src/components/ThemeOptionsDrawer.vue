@@ -1,18 +1,18 @@
 <template>
   <div v-if="open" class="p5-drawer-backdrop" @click.self="closeDrawer">
-    <aside class="p5-drawer" role="dialog" aria-modal="true">
+    <aside ref="panel" class="p5-drawer" role="dialog" aria-modal="true" :aria-label="t('drawer.title')" tabindex="-1" @keydown.esc="closeDrawer">
       <header class="p5-drawer-head">
         <div>
           <div class="p5-drawer-kicker">METAVERSE CONFIG</div>
           <h2 class="p5-drawer-title">{{ t('drawer.title') }}</h2>
           <p class="p5-drawer-sub">{{ t('drawer.subtitle') }}</p>
         </div>
-        <button type="button" class="p5-icon-btn" :aria-label="t('drawer.close')" @click="closeDrawer">
+        <button type="button" class="p5-icon-btn" :disabled="saving" :aria-label="t('drawer.close')" @click="closeDrawer">
           ✕
         </button>
       </header>
 
-      <div class="p5-drawer-body">
+      <div class="p5-drawer-body" :inert="saving">
         <!-- P5 Default Background Artwork -->
         <div class="p5-field">
           <label class="p5-field-label">{{ t('drawer.p5Background') }}</label>
@@ -39,20 +39,15 @@
 
         <!-- Featured Phantom Thief Character Standee -->
         <div class="p5-field">
-          <label class="p5-field-label">{{ t('drawer.heroCharacter') }}</label>
-          <div class="p5-char-grid">
-            <button
-              v-for="char in characterChoices"
-              :key="char.id"
-              type="button"
-              class="p5-char-option"
-              :class="{ 'is-active': draft.heroCharacter === char.id }"
-              @click="setDraft('heroCharacter', char.id)"
-            >
-              <img :src="char.image" :alt="char.codename" class="p5-char-thumb" />
-              <span class="p5-char-name">{{ char.codename }}</span>
-            </button>
-          </div>
+          <p class="p5-field-label">
+            {{ t('drawer.heroCharacter') }}
+            <span v-if="selectedCharacter" aria-live="polite"> · {{ t('thieves.' + selectedCharacter) }}</span>
+          </p>
+          <CharacterGrid :selected="selectedCharacter" @select="selectCharacter" />
+          <button v-if="hasTemporaryCharacter && activeCharacter.id !== selectedCharacter"
+            type="button" class="p5-use-preview" @click="selectCharacter(activeCharacter.id)">
+            {{ t('drawer.usePreview', { name: activeCharacter.codename }) }}
+          </button>
         </div>
 
         <!-- Optional Custom Fanart / Portrait URL -->
@@ -66,8 +61,13 @@
             class="p5-text-input"
             :value="draft.customHeroArtUrl"
             :placeholder="t('drawer.customHeroArtPlaceholder')"
-            @input="setDraft('customHeroArtUrl', $event.target.value)"
+            @input="editDraft({ customHeroArtUrl: $event.target.value, useCustomHeroArt: true })"
           />
+          <label v-if="hasCustomArt" class="p5-toggle-row p5-use-custom">
+            <input type="checkbox" :checked="draft.useCustomHeroArt"
+              @change="editDraft({ useCustomHeroArt: $event.target.checked, showCharacterArt: true })" />
+            <span>{{ t('drawer.useCustomHeroArt') }}</span>
+          </label>
         </div>
 
         <!-- Layout Mode -->
@@ -172,16 +172,15 @@
             <span>{{ t('drawer.showGpuBadges') }}</span>
           </label>
         </div>
+      </div>
 
-        <div v-if="statusMessage" class="p5-drawer-feedback" :class="`is-${statusType}`">
+      <footer class="p5-drawer-foot">
+        <div v-if="statusMessage" role="status" class="p5-drawer-feedback" :class="`is-${statusType}`">
           <span>{{ statusMessage }}</span>
           <a v-if="showAdminLink" :href="adminUrl" class="p5-inline-link">
             {{ t('adminPanel') }} →
           </a>
         </div>
-      </div>
-
-      <footer class="p5-drawer-foot">
         <button type="button" class="p5-btn p5-btn-ghost" :disabled="saving" @click="resetDefaults">
           {{ t('drawer.reset') }}
         </button>
@@ -194,16 +193,16 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch } from 'vue';
+import { computed, ref, reactive, watch, nextTick } from 'vue';
+import CharacterGrid from './CharacterGrid.vue';
 import {
   DEFAULT_THEME_OPTIONS,
   persistThemeOptions,
-  updateLocalThemeOptions,
   useTheme,
 } from '../composables/useTheme.js';
 import { useI18n } from '../composables/useI18n.js';
 import { getAdminUrl } from '../utils/config.js';
-import { P5_BACKGROUNDS, P5_CHARACTER_LIST } from '../utils/p5Assets.js';
+import { P5_BACKGROUNDS, sanitizeImageUrl } from '../utils/p5Assets.js';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -211,12 +210,13 @@ const props = defineProps({
 
 const emit = defineEmits(['close']);
 
-const { themeOptions, backgroundImage } = useTheme();
+const { themeOptions, backgroundImage, hasTemporaryCharacter, activeCharacter } = useTheme();
 const { t } = useI18n();
 const adminUrl = getAdminUrl();
+const panel = ref(null);
+let opener;
 
 const bgChoices = Object.values(P5_BACKGROUNDS);
-const characterChoices = P5_CHARACTER_LIST;
 
 const accentChoices = [
   { value: 'crimson', hex: '#E60012', labelKey: 'drawer.accentCrimson' },
@@ -226,7 +226,10 @@ const accentChoices = [
 ];
 
 const draft = reactive({ ...DEFAULT_THEME_OPTIONS });
-const snapshot = reactive({ ...DEFAULT_THEME_OPTIONS });
+const hasCustomArt = computed(() => !!sanitizeImageUrl(draft.customHeroArtUrl));
+const selectedCharacter = computed(() =>
+  draft.showCharacterArt && !(draft.useCustomHeroArt && hasCustomArt.value) ? draft.heroCharacter : ''
+);
 const saving = ref(false);
 const statusMessage = ref('');
 const statusType = ref('info');
@@ -236,8 +239,9 @@ watch(
   () => props.open,
   (isOpen) => {
     if (isOpen) {
+      opener = document.activeElement;
+      nextTick(() => panel.value?.focus());
       Object.assign(draft, themeOptions);
-      Object.assign(snapshot, themeOptions);
       statusMessage.value = '';
       showAdminLink.value = false;
     }
@@ -245,20 +249,27 @@ watch(
 );
 
 function setDraft(key, val) {
-  draft[key] = val;
-  // Live preview immediately
-  updateLocalThemeOptions({ [key]: val });
+  editDraft({ [key]: val });
+}
+
+function editDraft(patch) {
+  if (saving.value) return;
+  Object.assign(draft, patch);
+  statusMessage.value = '';
+}
+
+function selectCharacter(id) {
+  editDraft({ heroCharacter: id, showCharacterArt: true, useCustomHeroArt: false });
 }
 
 function resetDefaults() {
-  Object.assign(draft, DEFAULT_THEME_OPTIONS);
-  updateLocalThemeOptions({ ...DEFAULT_THEME_OPTIONS });
+  editDraft(DEFAULT_THEME_OPTIONS);
 }
 
 function closeDrawer() {
-  // Restore saved snapshot if user closed without saving
-  updateLocalThemeOptions({ ...snapshot });
+  if (saving.value) return;
   emit('close');
+  opener?.focus?.();
 }
 
 async function handleSave() {
@@ -267,7 +278,7 @@ async function handleSave() {
   showAdminLink.value = false;
   try {
     const saved = await persistThemeOptions(draft);
-    Object.assign(snapshot, saved);
+    Object.assign(draft, saved);
     statusType.value = 'success';
     statusMessage.value = t('drawer.saveSuccess');
   } catch (err) {

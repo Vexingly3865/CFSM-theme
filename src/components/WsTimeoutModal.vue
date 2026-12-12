@@ -2,7 +2,7 @@
   <div v-if="visible" class="p5-modal-backdrop" role="dialog" aria-modal="true">
     <div class="p5-calling-card">
       <div class="p5-calling-cutin" aria-hidden="true">
-        <img :src="jokerImg" alt="" class="p5-calling-cutin-img" />
+        <CharacterArt v-if="themeOptions.showCharacterArt" :character="character" />
         <img :src="phantomEmblem" alt="" class="p5-calling-crest" />
       </div>
       <div class="p5-calling-ribbon">TAKE YOUR HEART</div>
@@ -24,12 +24,14 @@
 
 <script setup>
 import { useI18n } from '../composables/useI18n.js';
+import { useTheme } from '../composables/useTheme.js';
 import { P5_CHARACTERS, PHANTOM_EMBLEM_URL } from '../utils/p5Assets.js';
 
-const jokerImg = P5_CHARACTERS.joker.image;
+import CharacterArt from './CharacterArt.vue';
 const phantomEmblem = PHANTOM_EMBLEM_URL;
 
 defineProps({
+  character: { type: Object, default: () => P5_CHARACTERS.joker },
   visible: { type: Boolean, default: false },
   minutes: { type: Number, default: 0 },
 });
@@ -37,4 +39,5 @@ defineProps({
 defineEmits(['continue', 'stay-paused']);
 
 const { t } = useI18n();
+const { themeOptions } = useTheme();
 </script>

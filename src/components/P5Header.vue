@@ -1,51 +1,25 @@
 <template>
   <header class="p5-header">
-    <div class="p5-header-slash" aria-hidden="true" />
-    <div class="p5-header-inner">
-      <div class="p5-brand" @click="goHome">
-        <div class="p5-brand-emblem" aria-hidden="true">
-          <img :src="phantomEmblem" alt="" class="p5-emblem-img" />
-        </div>
-        <div class="p5-brand-text">
-          <h1 class="p5-brand-title">{{ sysConfig.site_title || 'CF Server Monitor' }}</h1>
-          <span class="p5-brand-sub">{{ t('brandSubtitle') }}</span>
-        </div>
-      </div>
-
+    <div class="p5-wrap p5-header-inner">
+      <RouterLink class="p5-brand" to="/" :title="sysConfig.site_title">
+        <img :src="mask" alt="" width="49" height="36" />
+        <h1>{{ sysConfig.site_title || 'CF Server Monitor' }}</h1>
+      </RouterLink>
       <div class="p5-header-actions">
-        <span class="p5-ws-badge" :class="`is-${wsState}`" :title="`WebSocket: ${wsState}`">
-          <span class="p5-ws-dot" />
-          <span class="p5-ws-text">{{ wsLabel }}</span>
+        <span class="p5-ws-badge" :class="'is-' + wsState" :title="wsLabel" :aria-label="wsLabel" role="status">
+          <i class="p5-dot" /><span>{{ wsLabel }}</span>
         </span>
-
-        <button
-          type="button"
-          class="p5-nav-btn"
-          :title="resolvedMode === 'dark' ? t('modeLight') : t('modeDark')"
-          @click="toggleColorScheme"
-        >
-          {{ resolvedMode === 'dark' ? '☀' : '☾' }}
+        <button type="button" class="p5-nav-btn" :title="lang === 'zh' ? 'Switch to English' : '切换中文'" @click="setLanguage(lang === 'zh' ? 'en' : 'zh')">
+          <Languages />
         </button>
-
-        <button
-          type="button"
-          class="p5-nav-btn"
-          :title="lang === 'zh' ? 'Switch to English' : '切换中文'"
-          @click="toggleLang"
-        >
-          {{ lang === 'zh' ? 'EN' : '中' }}
+        <button type="button" class="p5-nav-btn" :title="resolvedMode === 'dark' ? t('modeLight') : t('modeDark')" @click="toggleColorScheme">
+          <Sun v-if="resolvedMode === 'dark'" /><Moon v-else />
         </button>
-
-        <button
-          type="button"
-          class="p5-nav-btn p5-nav-btn-accent"
-          @click="$emit('open-theme-drawer')"
-        >
-          {{ t('themeSettings') }}
+        <button v-if="sysConfig.authorization" type="button" class="p5-nav-btn" :title="t('themeSettings')" @click="$emit('open-theme-drawer')">
+          <Settings />
         </button>
-
-        <a :href="adminUrl" class="p5-nav-btn p5-nav-btn-admin">
-          {{ t('adminPanel') }}
+        <a :href="adminUrl" class="p5-nav-admin" :title="t('adminPanel')">
+          <UserRound /><span>{{ t('adminPanel') }}</span><ArrowUpRight />
         </a>
       </div>
     </div>
@@ -54,44 +28,20 @@
 
 <script setup>
 import { computed } from 'vue';
-import { useRouter } from 'vue-router';
+import { Languages, Sun, Moon, Settings, UserRound, ArrowUpRight } from '@lucide/vue';
 import { useConfig } from '../composables/useConfig.js';
 import { useTheme } from '../composables/useTheme.js';
 import { useI18n } from '../composables/useI18n.js';
 import { getAdminUrl } from '../utils/config.js';
-import { PHANTOM_EMBLEM_URL } from '../utils/p5Assets.js';
+import { PHANTOM_EMBLEM_URL as mask } from '../utils/p5Assets.js';
 
-const phantomEmblem = PHANTOM_EMBLEM_URL;
-const props = defineProps({
-  wsState: { type: String, default: 'disconnected' },
-});
-
+const props = defineProps({ wsState: { type: String, default: 'disconnected' } });
 defineEmits(['open-theme-drawer']);
-
-const router = useRouter();
 const { sysConfig } = useConfig();
 const { resolvedMode, toggleColorScheme } = useTheme();
 const { lang, setLanguage, t } = useI18n();
 const adminUrl = getAdminUrl();
-
-const wsLabel = computed(() => {
-  switch (props.wsState) {
-    case 'live':
-      return t('wsLive');
-    case 'connecting':
-      return t('wsConnecting');
-    case 'paused':
-      return t('wsPaused');
-    default:
-      return t('wsDisconnected');
-  }
-});
-
-function toggleLang() {
-  setLanguage(lang.value === 'zh' ? 'en' : 'zh');
-}
-
-function goHome() {
-  router.push('/');
-}
+const wsLabel = computed(() => t({
+  live: 'wsLive', connecting: 'wsConnecting', paused: 'wsPaused',
+}[props.wsState] || 'wsDisconnected'));
 </script>

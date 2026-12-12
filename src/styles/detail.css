@@ -1,0 +1,98 @@
+.p5-detail-nav, .p5-range-bar, .p5-dossier-top, .p5-dossier-ident, .p5-dossier-tags,
+.p5-chart-head, .p5-chart-title-wrap, .p5-chart-legend, .p5-legend-btn, .p5-tooltip-row, .p5-gpu-head, .p5-gpu-row {
+  display: flex; gap: 10px; align-items: center;
+}
+.p5-detail-nav { justify-content: space-between; margin-block: 22px; flex-wrap: wrap; }
+.p5-range-bar { gap: 4px; overflow-x: auto; max-width: 100%; scrollbar-width: thin; padding: 4px; border: 1px solid var(--line); background: var(--card); border-radius: 10px; }
+.p5-range-btn { border-radius: 6px; padding: 7px 13px; font-size: 12px; font-weight: 650; white-space: nowrap; }
+.p5-range-btn:hover { background: var(--subtle); }
+.p5-range-btn.is-active { background: var(--p5-accent); color: white; }
+.p5-dossier, .p5-chart-card, .p5-gpu-section {
+  background: var(--card); box-shadow: var(--shadow); overflow: hidden; border-radius: var(--radius); border: 1px solid var(--line);
+}
+.p5-dossier { position: relative; margin-bottom: 22px; }
+.p5-dossier-top {
+  min-height: 140px; position: relative; z-index: 1; padding: 25px 4%;
+  background: linear-gradient(104deg,#0c0c0f 17%,#111115ef 43%,transparent 67%);
+  color: white; gap: 22px;
+}
+.p5-dossier:not(.has-character) .p5-dossier-top { background-color: #111115; background-image: var(--p5-bg-image, none); background-size: cover; }
+.p5-dossier-standee { background: #101013; position: absolute; right: 0; top: 0; width: 100%; height: 140px; }
+.p5-dossier-standee .p5-art { margin-left: auto; width: 55%; }
+.p5-dossier-char-code {
+  position: absolute; right: 16px; bottom: 17px; padding: 2px 18px;
+  transform: skew(-10deg) rotate(-5deg); background: #0b0b0d; color: white;
+  font: 20px var(--display); letter-spacing: .05em; box-shadow: 3px 3px 0 var(--p5-accent);
+}
+.p5-dossier-ident { max-width: 49%; gap: 12px; }
+.p5-dossier-ident > div { min-width: 0; }
+.p5-dossier-name { font-size: clamp(22px,2.3vw,32px); line-height: 1.2; font-weight: 850; overflow-wrap: anywhere; text-wrap: balance; }
+.p5-dossier-tags { flex-wrap: wrap; margin-top: 9px; color: #dddce1; font-size: 12px; }
+.p5-dossier-top .p5-status-pill { background: #08080bf0; border-radius: 6px; padding: 5px 10px; white-space: nowrap; }
+.p5-status-dot { width: 7px; height: 7px; background: currentColor; border-radius: 50%; }
+.p5-detail-kpis, .p5-spec-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 20px 36px; padding: 24px 28px; }
+.p5-kpi-box { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 9px; }
+.p5-kpi-label { font-size: 13px; font-weight: 700; }
+.p5-kpi-val { font-size: 21px; font-weight: 800; letter-spacing: -.04em; }
+.p5-kpi-box .p5-bar-track, .p5-kpi-sub { grid-column: span 2; }
+.p5-kpi-sub, .p5-spec-k { font-size: 12px; color: var(--muted); font-weight: 550; }
+.p5-spec-grid { background: color-mix(in srgb,var(--subtle) 55%,var(--card)); border-top: 1px solid var(--line); padding-block: 19px; }
+.p5-spec-item { display: grid; align-content: start; gap: 4px; }
+.p5-spec-v { font-weight: 650; font-size: 13px; overflow-wrap: anywhere; }
+.p5-charts-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.p5-chart-card, .p5-gpu-section { padding: var(--pad,22px); min-width: 0; }
+.p5-chart-head { flex-wrap: wrap; justify-content: space-between; margin-bottom: 20px; }
+.p5-chart-title { font-size: 15px; font-weight: 760; }
+.p5-chart-tag, .p5-gpu-id {
+  font: 14px var(--display); padding: 2px 8px; color: white;
+  background: var(--p5-accent); transform: skew(-10deg); border-radius: 3px;
+}
+.p5-chart-legend { gap: 4px; flex-wrap: wrap; }
+.p5-legend-btn { font-size: 11px; font-weight: 600; padding: 5px 7px; gap: 5px; border-radius: 5px; background: var(--subtle); }
+.p5-legend-btn.is-muted { text-decoration: line-through; opacity: .5; }
+.p5-chart-body { position: relative; width: 100%; }
+.p5-chart-svg { width: 100%; display: block; user-select: none; }
+.p5-grid-line { stroke: var(--line); stroke-dasharray: 4 4; }
+.p5-axis-text { fill: var(--muted); font-size: 10px; font-weight: 550; }
+.p5-crosshair { stroke: var(--muted); stroke-dasharray: 3 3; }
+.p5-chart-tooltip {
+  position: absolute; z-index: 1; pointer-events: none; padding: 12px; min-width: 150px;
+  background: #121217f5; color: white; font-size: 12px; border-radius: 8px; box-shadow: 0 6px 16px #0002;
+}
+.p5-tooltip-time { color: #c4c4cb; }
+.p5-tooltip-name { flex: 1; overflow-wrap: anywhere; }
+.p5-tooltip-row { margin-top: 5px; }
+.p5-tooltip-val { font-weight: 700; }
+.p5-chart-empty { min-height: 220px; color: var(--muted); display: grid; place-items: center; }
+.p5-gpu-section { margin-top: 20px; }
+.p5-gpu-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(260px,100%),1fr)); gap: 14px; }
+.p5-gpu-card { padding: 14px; background: var(--subtle); border-radius: 8px; }
+.p5-gpu-row { justify-content: space-between; margin-top: 8px; font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 940px) {
+  .p5-spec-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .p5-charts-grid { grid-template-columns: minmax(0,1fr); }
+  .p5-detail-kpis { column-gap: 18px; }
+  .p5-detail-nav { margin-block: 14px; }
+  .p5-range-btn { padding: 7px 10px; }
+}
+@media (max-width: 740px) {
+  .p5-spec-grid, .p5-detail-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; padding: 16px; }
+  .p5-dossier-top { flex-direction: column-reverse; align-items: start; justify-content: center; gap: 7px; padding-block: 14px; }
+  .p5-dossier-ident { max-width: 70%; gap: 7px; flex-wrap: wrap; text-shadow: 0 1px 3px black; }
+  .p5-dossier-ident > div { width: 100%; }
+  .p5-dossier-tags { margin-top: 4px; font-size: 11px; gap: 6px; }
+  .p5-dossier-top .p5-status-pill { position: absolute; right: 12px; top: 12px; }
+  .p5-dossier-char-code { font-size: 13px; padding: 2px 9px; }
+  .p5-dossier-standee .p5-art { width: 66%; }
+  .p5-kpi-val { font-size: 17px; }
+  .p5-kpi-label, .p5-spec-v { font-size: 12px; }
+  .p5-kpi-sub { font-size: 11px; }
+  .p5-legend-btn { font-size: 10px; }
+  .p5-chart-head { margin-bottom: 10px; }
+}
+@media (max-width: 630px) {
+  .p5-range-bar { width: 100%; flex-wrap: wrap; }
+  .p5-range-btn { flex: 1 0 calc(20% - 4px); min-height: 36px; font-size: clamp(11px,3.1vw,13px); padding: 0 2px; }
+  .p5-spec-v .p5-rate { display: block; }
+  .p5-spec-v .p5-separator { display: none; }
+}

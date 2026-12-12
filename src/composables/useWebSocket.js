@@ -23,6 +23,7 @@ export function useWebSocket({
 }) {
   const connectionState = ref('disconnected'); // 'disconnected' | 'connecting' | 'live' | 'paused'
   const wsTimedOut = ref(false);
+  const timeoutPrompt = ref(false);
   const timeoutMinutesValue = ref(0);
 
   // Active subscriptions: Array<{ base, subscribeParam, scope, ids }>
@@ -64,7 +65,7 @@ export function useWebSocket({
       const updates = Array.isArray(rawMsg.updates) ? rawMsg.updates : [];
       for (const item of updates) {
         if (!item) continue;
-        const id = item.id ?? item.server_id;
+        const id = item.serverId ?? item.id ?? item.server_id;
         if (id === undefined || id === null) continue;
         const samples = Array.isArray(item.samples)
           ? item.samples
@@ -110,6 +111,7 @@ export function useWebSocket({
     sessionTimeoutTimer = window.setTimeout(() => {
       sessionTimeoutTimer = null;
       wsTimedOut.value = true;
+      timeoutPrompt.value = true;
       closeAllSockets(true);
       connectionState.value = 'paused';
     }, mins * 60 * 1000);
@@ -167,10 +169,8 @@ export function useWebSocket({
       entry.retries = 0;
       updateAggregateState();
       // Send subscribe handshake with ONLY this backend's IDs
-      const payload =
-        spec.scope === 'all'
-          ? { type: 'subscribe', scope: 'all', ids: spec.ids }
-          : { type: 'subscribe', scope: 'single', id: spec.ids[0], ids: spec.ids };
+      if (spec.scope !== 'all') return;
+      const payload = { type: 'subscribe', scope: 'all', ids: spec.ids };
       try {
         ws.send(JSON.stringify(payload));
       } catch {
@@ -266,7 +266,7 @@ export function useWebSocket({
         if (typeof onVisibilityResume === 'function') {
           try {
             const refreshedSpecs = await onVisibilityResume();
-            if (Array.isArray(refreshedSpecs) && refreshedSpecs.length > 0) {
+            if (Array.isArray(refreshedSpecs)) {
               currentSpecs = refreshedSpecs;
             }
           } catch {
@@ -323,18 +323,20 @@ export function useWebSocket({
   }
 
   async function resumeAfterTimeout() {
+    timeoutPrompt.value = false;
     wsTimedOut.value = false;
+    if (!active || hiddenPaused) return;
     if (typeof onVisibilityResume === 'function') {
       try {
         const refreshedSpecs = await onVisibilityResume();
-        if (Array.isArray(refreshedSpecs) && refreshedSpecs.length > 0) {
+        if (Array.isArray(refreshedSpecs)) {
           currentSpecs = refreshedSpecs;
         }
       } catch {
         return;
       }
     }
-    if (!active) active = true;
+    if (!active || hiddenPaused || wsTimedOut.value) return;
     armSessionTimer();
     for (const spec of currentSpecs) {
       openSocketForSpec(spec);
@@ -342,7 +344,7 @@ export function useWebSocket({
   }
 
   function stayPausedAfterTimeout() {
-    // Explicitly do nothing — remain disconnected, no silent reconnect
+    timeoutPrompt.value = false;
     wsTimedOut.value = true;
     clearSessionTimer();
     closeAllSockets(true);
@@ -356,6 +358,7 @@ export function useWebSocket({
   return {
     connectionState,
     wsTimedOut,
+    timeoutPrompt,
     timeoutMinutesValue,
     connect,
     disconnect,

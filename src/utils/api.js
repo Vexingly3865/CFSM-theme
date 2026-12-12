@@ -61,7 +61,5 @@ export function saveThemeOptions(themeOptions, base = getPrimaryApiBase()) {
     base,
     method: 'POST',
     body: { theme_options: themeOptions },
-    // Saving theme options is an explicit user action; do not silently redirect on 401 so user sees clear feedback
-    skipAuthRedirect: true,
   });
 }

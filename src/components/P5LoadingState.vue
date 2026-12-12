@@ -1,21 +1,14 @@
 <template>
-  <section class="p5-loading-box">
-    <div class="p5-loading-mascot-wrap" aria-hidden="true">
-      <img :src="monaImg" alt="" class="p5-loading-mascot" />
-      <span class="p5-loading-ribbon">{{ t('hero.takeYourTime') }}</span>
-    </div>
-    <div class="p5-loading-text">{{ label || t('loading') }}</div>
+  <section class="p5-loading-box" role="status">
+    <img :src="mask" width="76" alt="" />
+    <strong>TAKE YOUR TIME</strong>
+    <span>{{ label || t('loading') }}</span>
   </section>
 </template>
 
 <script setup>
-import { P5_CHARACTERS } from '../utils/p5Assets.js';
+import { PHANTOM_EMBLEM_URL as mask } from '../utils/p5Assets.js';
 import { useI18n } from '../composables/useI18n.js';
-
-defineProps({
-  label: { type: String, default: '' },
-});
-
+defineProps({ label: { type: String, default: '' } });
 const { t } = useI18n();
-const monaImg = P5_CHARACTERS.mona.image;
 </script>

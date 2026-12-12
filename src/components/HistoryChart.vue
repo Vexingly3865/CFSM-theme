@@ -33,8 +33,10 @@
       class="p5-chart-body"
       @mousemove="onPointerMove"
       @mouseleave="hoverIndex = -1"
+      @touchstart.passive="onTouchMove"
       @touchmove.passive="onTouchMove"
       @touchend="hoverIndex = -1"
+      @touchcancel="hoverIndex = -1"
     >
       <div v-if="timestamps.length === 0 || visibleSeries.length === 0" class="p5-chart-empty">
         {{ emptyText }}
@@ -280,7 +282,9 @@ const yTicks = computed(() => {
 const xTicks = computed(() => {
   const n = props.timestamps.length;
   if (n === 0) return [];
-  const tickCount = Math.min(5, n);
+  // The first and last labels extend into the plot, so leave room on both ends.
+  const tickWidth = props.showDateOnAxis ? 100 : 58;
+  const tickCount = Math.min(5, n, Math.max(2, Math.floor(plotWidth.value / tickWidth)));
   const out = [];
   for (let i = 0; i < tickCount; i++) {
     const idx = tickCount === 1 ? 0 : Math.round((i / (tickCount - 1)) * (n - 1));
@@ -440,6 +444,11 @@ const hoverItems = computed(() => {
 
 const tooltipStyle = computed(() => {
   if (hoverX.value === null) return {};
+  if (svgWidth.value < 380) {
+    const width = Math.min(180, svgWidth.value);
+    const left = hoverX.value > svgWidth.value / 2 ? 0 : svgWidth.value - width;
+    return { top: '12px', width: width + 'px', left: left + 'px' };
+  }
   const flipLeft = hoverX.value > svgWidth.value * 0.62;
   return flipLeft
     ? { right: `${Math.max(12, svgWidth.value - hoverX.value + 14)}px`, top: '12px' }

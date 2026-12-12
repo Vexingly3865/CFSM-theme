@@ -1,36 +1,18 @@
 <template>
-  <footer class="p5-footer">
-    <div class="p5-footer-inner">
-      <div class="p5-footer-brand">
-        <img v-if="themeOptions.showCharacterArt" :src="monaImg" alt="" class="p5-footer-mascot" aria-hidden="true" />
-        <div class="p5-footer-mark" aria-hidden="true">★ TAKE YOUR HEART ★</div>
-      </div>
-      <a
-        href="https://github.com/huilang-me/CF-Server-Monitor/"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="p5-footer-link"
-        :title="versionTitle"
-      >
-        Powered by CF Server Monitor
-      </a>
-    </div>
+  <footer class="p5-wrap p5-footer">
+    <a href="https://github.com/huilang-me/CF-Server-Monitor/" target="_blank" rel="noopener noreferrer"
+      :title="sysConfig.version ? 'CF Server Monitor ' + sysConfig.version : 'CF Server Monitor'">
+      Powered by CF Server Monitor
+    </a>
+    <button type="button" :title="t('backToTop')" @click="goTop"><ArrowUp :size="16" /></button>
   </footer>
 </template>
+
 <script setup>
-import { computed } from 'vue';
+import { ArrowUp } from '@lucide/vue';
 import { useConfig } from '../composables/useConfig.js';
-import { useTheme } from '../composables/useTheme.js';
-import { P5_CHARACTERS } from '../utils/p5Assets.js';
-
+import { useI18n } from '../composables/useI18n.js';
 const { sysConfig } = useConfig();
-const { themeOptions } = useTheme();
-const monaImg = P5_CHARACTERS.mona.image;
-
-const versionTitle = computed(() => {
-  if (sysConfig.version) {
-    return `CF Server Monitor ${sysConfig.version}`;
-  }
-  return 'CF Server Monitor';
-});
+const { t } = useI18n();
+const goTop = () => window.scrollTo({ top: 0 });
 </script>

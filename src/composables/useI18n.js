@@ -2,13 +2,20 @@ import { ref, computed } from 'vue';
 
 const messages = {
   zh: {
-    brandSubtitle: 'PHANTOM MONITOR',
-    totalNodes: '总节点',
+    overview: '服务器总览',
+    statusFilter: '按在线状态筛选',
+    historyRange: '历史时间范围',
+    groups: '节点分组',
+    clearFilters: '清除筛选',
+    backToTop: '回到顶部',
+    imageError: '自定义立绘加载失败',
+    cores: ' 核',
+    totalNodes: '节点总数',
     onlineNodes: '在线',
     offlineNodes: '离线',
-    allGroups: '全部',
+    allGroups: '全部节点',
     ungrouped: '未分组',
-    searchPlaceholder: '搜索节点名称、地区、标签...',
+    searchPlaceholder: '搜索节点…',
     statusOnline: '在线',
     statusOffline: '离线',
     cpu: 'CPU',
@@ -32,11 +39,11 @@ const messages = {
     backToDashboard: '返回总览',
     adminPanel: '后台管理',
     themeSettings: '主题设置',
-    wsLive: '实时链接',
-    wsConnecting: '链接中',
+    wsLive: '实时连接',
+    wsConnecting: '连接中',
     wsPaused: '已暂停',
     wsDisconnected: '已断开',
-    wsTimeoutTitle: '实时链接已暂停',
+    wsTimeoutTitle: '实时连接已暂停',
     wsTimeoutDesc: '已达到站点设定的实时连接时长上限（{minutes} 分钟），为节省资源已主动断开连接。',
     wsTimeoutContinue: '继续监控',
     wsTimeoutStayPaused: '保持静态展示',
@@ -89,7 +96,7 @@ const messages = {
     },
     drawer: {
       title: 'PHANTOM 主题设置',
-      subtitle: '配置通过 POST /api/theme_options 持久化到服务端',
+      subtitle: '保存后，访客下次打开或刷新首页时会看到新的默认封面。服务器各自使用独立的怪盗立绘。',
       layoutMode: '列表布局',
       layoutGrid: '怪盗卡片',
       layoutCompact: '战术列表',
@@ -107,8 +114,10 @@ const messages = {
       bgCalling: '怪盗预告信',
       bgNone: '关闭内置背景',
       bgOverriddenHint: '当前站点已在后台设置了自定义背景图，已优先使用后台背景。',
-      heroCharacter: '领衔怪盗角色立绘',
-      customHeroArtUrl: '自定义同人图/立绘 URL（留空使用内置立绘）',
+      heroCharacter: '封面角色',
+      usePreview: '采用当前预览 · {name}',
+      customHeroArtUrl: '自定义立绘 URL（可选）',
+      useCustomHeroArt: '使用自定义立绘',
       customHeroArtPlaceholder: 'https://.../fanart.png',
       showCharacterArt: '显示角色立绘与卡片 Cut-in 装饰',
       showHalftone: '漫画网点纹理',
@@ -122,11 +131,20 @@ const messages = {
       saveNeedLogin: '保存主题配置需要管理员登录（401），请先前往后台管理登录。',
       saveError: '保存失败',
     },
+    thieves: {
+      joker: '雨宫莲', skull: '坂本龙司', mona: '摩尔加纳', panther: '高卷杏', fox: '喜多川祐介',
+      queen: '新岛真', oracle: '佐仓双叶', noir: '奥村春', crow: '明智吾郎', violet: '芳泽霞',
+    },
     hero: {
+      choose: '选择怪盗团成员',
+      previous: '上一位怪盗',
+      next: '下一位怪盗',
+      preview: '只切换本页封面，刷新后恢复默认。服务器立绘保持不变。',
+      restore: '恢复站点默认',
+      custom: '自定义封面',
       allClear: '全节点信号稳固',
       alertOffline: '检测到 {count} 台节点离线',
       standby: '等待节点接入',
-      switchChar: '切换怪盗',
       dossierAnalyze: '目标节点解析中',
       takeYourTime: 'TAKE YOUR TIME',
     },
@@ -135,13 +153,20 @@ const messages = {
     modeAuto: '自动',
   },
   en: {
-    brandSubtitle: 'PHANTOM MONITOR',
+    overview: 'Server overview',
+    statusFilter: 'Filter by status',
+    historyRange: 'History time range',
+    groups: 'Node groups',
+    clearFilters: 'Clear filters',
+    backToTop: 'Back to top',
+    imageError: 'Could not load custom artwork',
+    cores: ' cores',
     totalNodes: 'TOTAL',
     onlineNodes: 'ONLINE',
     offlineNodes: 'OFFLINE',
-    allGroups: 'ALL',
+    allGroups: 'All nodes',
     ungrouped: 'UNGROUPED',
-    searchPlaceholder: 'Search node, region, tags...',
+    searchPlaceholder: 'Search nodes…',
     statusOnline: 'ONLINE',
     statusOffline: 'OFFLINE',
     cpu: 'CPU',
@@ -222,7 +247,7 @@ const messages = {
     },
     drawer: {
       title: 'PHANTOM THEME OPTIONS',
-      subtitle: 'Persisted to server via POST /api/theme_options',
+      subtitle: 'Visitors see the saved cover when they next open or reload the dashboard. Each server keeps its own portrait.',
       layoutMode: 'LAYOUT MODE',
       layoutGrid: 'Phantom Cards',
       layoutCompact: 'Tactical Rows',
@@ -240,7 +265,9 @@ const messages = {
       bgCalling: 'Calling Card',
       bgNone: 'None',
       bgOverriddenHint: 'Backend background_image is configured and takes priority.',
-      heroCharacter: 'FEATURED PHANTOM THIEF',
+      heroCharacter: 'Cover character',
+      usePreview: 'Use current preview · {name}',
+      useCustomHeroArt: 'Use custom portrait',
       customHeroArtUrl: 'CUSTOM FANART / PORTRAIT URL (optional)',
       customHeroArtPlaceholder: 'https://.../fanart.png',
       showCharacterArt: 'Show Character Standees & Card Cut-ins',
@@ -255,11 +282,20 @@ const messages = {
       saveNeedLogin: 'Admin login required (401). Please sign in at Admin panel first.',
       saveError: 'Save failed',
     },
+    thieves: {
+      joker: 'Ren Amamiya', skull: 'Ryuji Sakamoto', mona: 'Morgana', panther: 'Ann Takamaki', fox: 'Yusuke Kitagawa',
+      queen: 'Makoto Niijima', oracle: 'Futaba Sakura', noir: 'Haru Okumura', crow: 'Goro Akechi', violet: 'Kasumi Yoshizawa',
+    },
     hero: {
+      choose: 'Choose a Phantom Thief',
+      previous: 'Previous character',
+      next: 'Next character',
+      preview: 'Preview the cover until you reload. Server portraits stay the same.',
+      restore: 'Restore site default',
+      custom: 'Custom cover',
       allClear: 'ALL TARGETS LOCKED',
       alertOffline: '{count} TARGET(S) OFFLINE',
       standby: 'AWAITING SIGNAL',
-      switchChar: 'NEXT THIEF',
       dossierAnalyze: 'ANALYZING TARGET',
       takeYourTime: 'TAKE YOUR TIME',
     },
@@ -272,6 +308,7 @@ const messages = {
 const currentLang = ref('zh');
 
 function normalizeLang(raw) {
+  if (raw === 'auto') raw = typeof navigator === 'undefined' ? 'zh' : navigator.language;
   if (!raw || typeof raw !== 'string') return 'zh';
   return raw.toLowerCase().startsWith('en') ? 'en' : 'zh';
 }
@@ -294,7 +331,7 @@ export function useI18n() {
   const dict = computed(() => messages[currentLang.value] || messages.zh);
 
   function t(path, params = {}) {
-    const parts = path.split('.');
+    const parts = path.startsWith('timeRanges.') ? ['timeRanges', path.slice(11)] : path.split('.');
     let node = dict.value;
     for (const part of parts) {
       if (node && typeof node === 'object' && part in node) {

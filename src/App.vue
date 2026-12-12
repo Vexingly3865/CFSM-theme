@@ -1,15 +1,12 @@
 <template>
   <div class="p5-app-shell">
-    <div class="p5-bg-layer" aria-hidden="true" />
-    <div class="p5-halftone-layer" aria-hidden="true" />
-
     <P5Header
       :ws-state="activeWsState"
       @open-theme-drawer="drawerOpen = true"
     />
 
     <!-- Booting /api/config -->
-    <main v-if="configLoading && !configLoaded" class="p5-main">
+    <main v-if="!configLoaded && !configError" class="p5-main">
       <P5LoadingState />
     </main>
 
@@ -30,13 +27,15 @@
 
     <!-- Main Router View (mounted only after /api/config loaded once) -->
     <RouterView v-else v-slot="{ Component }">
-      <component :is="Component" @ws-state="activeWsState = $event" />
+      <KeepAlive include="Dashboard">
+        <component :is="Component" @ws-state="activeWsState = $event" />
+      </KeepAlive>
     </RouterView>
 
     <P5Footer />
 
     <!-- Theme Options Drawer (POST /api/theme_options) -->
-    <ThemeOptionsDrawer :open="drawerOpen" @close="drawerOpen = false" />
+    <ThemeOptionsDrawer v-if="sysConfig.authorization" :open="drawerOpen" @close="drawerOpen = false" />
 
     <!-- Turnstile Gate (rendered ONLY when sysConfig.turnstile_enabled === true and requested by http.js) -->
     <TurnstileGate
@@ -61,7 +60,7 @@ import { useTheme } from './composables/useTheme.js';
 import { useI18n } from './composables/useI18n.js';
 import { configureHttpAuth } from './utils/http.js';
 
-const { sysConfig, configLoaded, configLoading, configError, ensureConfigLoaded } = useConfig();
+const { sysConfig, configLoaded, configError, ensureConfigLoaded } = useConfig();
 const { initThemeFromConfig } = useTheme();
 const { initLanguageFromConfig, t } = useI18n();
 

@@ -14,6 +14,7 @@ const PING_FIELDS = [
   'ping_ct',
   'ping_cu',
   'ping_cm',
+  'ping_bd',
   'ping_bgp',
   'ping_node_1',
   'ping_node_2',
@@ -29,6 +30,7 @@ const LOSS_FIELDS = [
   'loss_ct',
   'loss_cu',
   'loss_cm',
+  'loss_bd',
   'loss_bgp',
   'loss_node_1',
   'loss_node_2',
@@ -277,35 +279,37 @@ export function useServerCardData(serverRef, nowMsRef) {
 
     // Network speed (B/s)
     const netIn = toFiniteNumber(
-      firstDefined(server.net_in, server.network_rx, server.rx_speed, server.speed_in, server.down_speed),
+      firstDefined(server.net_in_speed, server.net_in, server.network_rx, server.rx_speed, server.speed_in, server.down_speed),
       0
     );
     const netOut = toFiniteNumber(
-      firstDefined(server.net_out, server.network_tx, server.tx_speed, server.speed_out, server.up_speed),
+      firstDefined(server.net_out_speed, server.net_out, server.network_tx, server.tx_speed, server.speed_out, server.up_speed),
       0
     );
 
     // Total traffic (Bytes)
     const totalIn = toFiniteNumber(
-      firstDefined(server.net_total_in, server.network_in, server.traffic_in, server.total_rx),
+      firstDefined(server.net_rx, server.net_total_in, server.network_in, server.traffic_in, server.total_rx),
       0
     );
     const totalOut = toFiniteNumber(
-      firstDefined(server.net_total_out, server.network_out, server.traffic_out, server.total_tx),
+      firstDefined(server.net_tx, server.net_total_out, server.network_out, server.traffic_out, server.total_tx),
       0
     );
 
     // Load
-    const load1 = firstDefined(server.load_1, server.load1, server.load);
-    const load5 = firstDefined(server.load_5, server.load5);
-    const load15 = firstDefined(server.load_15, server.load15);
+    const averages = String(server.load_avg ?? '').trim().split(/[\s,]+/).filter(Boolean);
+    const load1 = firstDefined(averages[0], server.load_1, server.load1, server.load);
+    const load5 = firstDefined(averages[1], server.load_5, server.load5);
+    const load15 = firstDefined(averages[2], server.load_15, server.load15);
+    const bootMs = normalizeTimestampMs(server.boot_time);
 
     const diskIo = extractDiskIo(server);
     const gpus = Array.isArray(server._gpuList) ? server._gpuList : parseGpuInfo(server.gpu_info);
 
-    const countryCode = server.country_code || server.country || server.flag || '';
-    const osName = server.os || server.os_name || server.platform || '';
-    const osIcon = server.os_icon ? `/os-icons/${String(server.os_icon).replace(/^\/?(os-icons\/)?/i, '')}` : resolveOsIconUrl(osName);
+    const countryCode = server.country_code || server.country || server.flag || (/^[A-Za-z]{2}$/.test(server.region) ? server.region : '');
+    const osName = String(server.os || server.os_name || server.platform || '');
+    const osIcon = resolveOsIconUrl(server.os_icon || osName);
 
     // Latest tri-state ping/loss scalars
     const probes = {};
@@ -323,11 +327,13 @@ export function useServerCardData(serverRef, nowMsRef) {
       uid: server._uid || `0:${server.id}`,
       baseIndex: server._baseIndex || 0,
       name: server.name || server.hostname || `#${server.id}`,
-      group: server.group || server.group_name || server.category || '',
+      tags: server.tags || '',
+      group: server.server_group || server.group || server.group_name || server.category || '',
       region: server.region || server.location || '',
       countryCode,
       flagUrl: resolveFlagUrl(countryCode),
       osName,
+      osLabel: osName.replace(/^Debian GNU\/Linux\s+(\d+(?:\.\d+)*).*$/i, 'Debian $1'),
       osIcon,
       arch: server.arch || server.architecture || '',
       cpuModel: server.cpu_model || server.cpu_info || '',
@@ -352,19 +358,21 @@ export function useServerCardData(serverRef, nowMsRef) {
       load1: load1 !== undefined ? toFiniteNumber(load1, 0) : null,
       load5: load5 !== undefined ? toFiniteNumber(load5, 0) : null,
       load15: load15 !== undefined ? toFiniteNumber(load15, 0) : null,
-      uptime: firstDefined(server.uptime),
+      uptime: server.uptime ?? (bootMs ? Math.max(0, (nowMs - bootMs) / 1000) : undefined),
       processes: firstDefined(server.processes, server.process_count),
-      tcpConns: firstDefined(server.tcp_count, server.tcp_connections, server.connections),
-      udpConns: firstDefined(server.udp_count, server.udp_connections),
+      tcpConns: firstDefined(server.tcp_conn, server.tcp_count, server.tcp_connections, server.connections),
+      udpConns: firstDefined(server.udp_conn, server.udp_count, server.udp_connections),
       gpus,
       ipv4: parseBoolFlag(server.ip_v4),
       ipv6: parseBoolFlag(server.ip_v6),
       isHidden: parseBoolFlag(server.is_hidden),
       autoRenewal: parseBoolFlag(server.auto_renewal),
-      price: server.price,
+      showProbes: server.sysConfig?.show_three_net_details === true,
+      showTraffic: server.sysConfig?.show_tf !== false,
+      price: server.sysConfig?.show_price === false ? '' : server.price,
       billingCycle: server.billing_cycle || server.cycle || '',
       currency: server.currency || '',
-      expireTime: server.expire_time || server.expired_at || server.due_date || '',
+      expireTime: server.sysConfig?.show_expire === false ? '' : server.expire_date || server.expire_time || server.expired_at || server.due_date || '',
       pingWindow: Array.isArray(server.ping) ? server.ping : [],
       lossWindow: Array.isArray(server.loss) ? server.loss : [],
       probes,

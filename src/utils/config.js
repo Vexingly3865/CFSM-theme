@@ -23,7 +23,7 @@ let cachedBases = null;
 export function getApiBases() {
   if (cachedBases) return cachedBases;
 
-  const metaVal = readMeta(['api-base', 'cfsm-api-base']);
+  const metaVal = readMeta(['apiBase', 'api-base', 'cfsm-api-base']);
   const globalVal = typeof window !== 'undefined' ? window.__CFSM_API_BASE__ : '';
   const raw = metaVal || globalVal || '';
 

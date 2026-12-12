@@ -5,6 +5,7 @@ import { getMetaBackgroundImage, getMetaTitle, getPrimaryApiBase } from '../util
 
 const sysConfig = reactive({
   is_public: true,
+  authorization: false,
   turnstile_enabled: false,
   turnstile_site_key: '',
   frontend_ws_timeout_minutes: 0,
@@ -120,6 +121,7 @@ export function ensureConfigLoaded() {
       const cfg = normalizeConfigPayload(raw);
 
       sysConfig.raw = cfg;
+      sysConfig.authorization = cfg.authorization === true;
       sysConfig.is_public = cfg.is_public === true || cfg.is_public === '1' || cfg.is_public === 1;
       sysConfig.turnstile_enabled =
         cfg.turnstile_enabled === true || cfg.turnstile_enabled === '1' || cfg.turnstile_enabled === 1;
@@ -138,7 +140,7 @@ export function ensureConfigLoaded() {
       sysConfig.custom_ct_name = cfg.custom_ct_name || '';
       sysConfig.custom_cu_name = cfg.custom_cu_name || '';
       sysConfig.custom_cm_name = cfg.custom_cm_name || '';
-      sysConfig.custom_bgp_name = cfg.custom_bgp_name || '';
+      sysConfig.custom_bgp_name = cfg.custom_bd_name || cfg.custom_bgp_name || '';
       sysConfig.node_1_name = cfg.node_1_name || '';
       sysConfig.node_2_name = cfg.node_2_name || '';
       sysConfig.node_3_name = cfg.node_3_name || '';

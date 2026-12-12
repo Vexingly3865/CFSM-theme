@@ -1,5 +1,5 @@
 <template>
-  <div v-if="activeSeries.length > 0" class="p5-sparkline-box" @click.stop>
+  <div v-if="activeSeries.length > 0" class="p5-sparkline-box">
     <div class="p5-sparkline-header">
       <div class="p5-sparkline-legend">
         <span
