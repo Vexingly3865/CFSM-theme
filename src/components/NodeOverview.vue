@@ -1,20 +1,23 @@
 <template>
   <section class="p5-overview" :aria-label="t('overview')">
-    <h2><Activity :size="22" />{{ t('overview') }}</h2>
-    <div class="p5-summary" role="group" :aria-label="t('statusFilter')">
+    <h2 :aria-label="t('overview')">
+      <ThemeEmblem sticker />
+      <span>{{ t('overviewSubject') }}</span><em>{{ t('overviewTitle') }}</em>
+    </h2>
+    <div class="p5-summary" :class="{ 'has-hundreds': stats.total >= 100 }" role="group" :aria-label="t('statusFilter')">
       <button v-for="metric in metrics" :key="metric.id" type="button"
         :class="['is-' + metric.id, { 'is-selected': selected === metric.id }]"
         :aria-pressed="selected === metric.id" @click="$emit('filter', metric.id === selected ? 'total' : metric.id)">
-        <component :is="metric.icon" />
         <strong>{{ loading ? '–' : String(stats[metric.id]).padStart(2, '0') }}</strong>
-        <span>{{ t(metric.label) }}</span>
+        <span><component :is="metric.icon" aria-hidden="true" />{{ t(metric.label) }}</span>
       </button>
     </div>
   </section>
 </template>
 
 <script setup>
-import { Activity, Server, Radio, WifiOff } from '@lucide/vue';
+import { Server, Radio, WifiOff } from '@lucide/vue';
+import ThemeEmblem from './ThemeEmblem.vue';
 import { useI18n } from '../composables/useI18n.js';
 
 defineProps({

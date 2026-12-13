@@ -3,6 +3,9 @@ import { ref, computed } from 'vue';
 const messages = {
   zh: {
     overview: '服务器总览',
+    overviewSubject: '服务器',
+    overviewTitle: '总览',
+    nodeDetails: '节点详情',
     statusFilter: '按在线状态筛选',
     historyRange: '历史时间范围',
     groups: '节点分组',
@@ -232,6 +235,9 @@ const messages = {
   },
   en: {
     overview: 'Server overview',
+    overviewSubject: 'Server',
+    overviewTitle: 'overview',
+    nodeDetails: 'Node details',
     statusFilter: 'Filter by status',
     historyRange: 'History time range',
     groups: 'Node groups',

@@ -1,0 +1,239 @@
+/* The link owns the outline and offset ink. The sheet clips only the artwork. */
+.p5-server-grid {
+  display: grid; gap: 20px 18px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 315px), 1fr));
+}
+.p5-server-card {
+  --silhouette: polygon(0 0,calc(100% - 17px) 0,100% 17px,100% 100%,15px 100%,0 calc(100% - 15px));
+  --rim: #fffdf7;
+  display: flex; container: node / inline-size; min-width: 0;
+  isolation: isolate; position: relative; padding: 2px; transition: transform .18s;
+}
+.p5-server-card::before, .p5-server-card::after {
+  content: ""; position: absolute; inset: 0; clip-path: var(--silhouette); z-index: -1;
+}
+.p5-server-card::before {
+  transform: translate(4px,5px);
+  background: linear-gradient(120deg, var(--p5-accent) 35%, #08080b 35% 76%, var(--p5-accent) 76%);
+}
+.p5-server-card::after { background: var(--rim); }
+html[data-theme="light"] .p5-server-card { --rim: #0b0a0e; }
+.p5-card-sheet {
+  --pad: clamp(12px, 4.5cqw, 20px);
+  display: flex; flex-direction: column; flex: 1; position: relative; min-width: 0;
+  background: var(--card); clip-path: var(--silhouette);
+}
+@media (hover:hover) {
+  .p5-server-card:hover { transform: translate(-2px,-3px); }
+  .p5-server-card:hover::before { background: var(--p5-accent); }
+  .p5-server-card:hover .p5-open-detail { background: #fffdf7; color: #09090c; }
+}
+
+/* The white slash is part of the portrait, so the text never sits on the artwork. */
+.p5-identity {
+  --cut-in: clamp(100px, 34cqw, 155px);
+  display: flex; align-items: center; flex: none; position: relative; isolation: isolate;
+  padding: 12px 16px 12px var(--cut-in); min-height: 104px;
+  color: #fff; background: linear-gradient(108deg, var(--p5-accent) 4%, #0a090d 49% 76%, var(--stage-edge));
+  border-bottom: 3px solid var(--p5-accent);
+}
+.p5-identity::before {
+  content: ""; position: absolute; z-index: -1; inset: 0; opacity: .33; color: var(--p5-accent-bright);
+  background: var(--print); background-size: var(--print-size);
+  mask-image: linear-gradient(100deg,#000 30%, transparent 56% 68%, #000);
+}
+.p5-identity::after {
+  content: ""; position: absolute; z-index: -1; inset: 0 auto 0 0; width: calc(var(--cut-in) + 32px);
+  background: var(--p5-accent);
+  clip-path: polygon(0 0,100% 0,69% 12%,84% 10%,62% 24%,74% 35%,58% 68%,74% 65%,54% 93%,86% 88%,75% 100%,0 100%);
+}
+.p5-identity .p5-portrait {
+  position: absolute; inset: 0 auto 0 0; width: var(--cut-in); overflow: hidden;
+  clip-path: polygon(0 0,100% 0,76% 48%,92% 42%,69% 100%,0 100%);
+  background: #fffdf7;
+}
+.p5-identity .p5-art {
+  width: calc(100% - 6px); height: 100%;
+  clip-path: polygon(0 0,100% 0,74% 54%,91% 48%,67% 100%,0 100%);
+}
+.p5-identity .p5-portrait span {
+  position: absolute; bottom: 6px; left: -3px; padding: 1px 15px 1px 12px;
+  color: #0a090d; background: #fffdf7; font: 14px/1.15 var(--display); letter-spacing: .06em;
+  transform: rotate(-6deg) skewX(-11deg); clip-path: polygon(0 0,100% 0,91% 100%,0 100%);
+}
+.is-offline .p5-identity .p5-art { filter: grayscale(1) brightness(.8); }
+.p5-identity-text { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0,1fr); gap: 7px; }
+.p5-card-title, .p5-badges, .p5-platform { display: flex; align-items: center; }
+.p5-card-title { gap: 9px; padding-right: 3px; }
+.p5-card-title h3 {
+  font-size: clamp(18px,5.3cqw,23px); font-weight: 850; line-height: 1.19; letter-spacing: -.022em;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  min-width: 0; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance;
+  transform: skewX(-6deg); padding-inline: 1px 3px; text-shadow: 2px 2px #000;
+}
+.p5-card-title h3.is-long { font-size: clamp(14px,4.5cqw,17px); }
+.p5-badges { gap: 9px; font-size: 11px; color: #e0dfe6; font-weight: 650; }
+.p5-badges .p5-status-pill {
+  display: inline-flex; gap: 5px; padding: 1px 9px;
+  background: #54efba; color: #0a0a0d; font-weight: 850; font-size: 11px;
+  clip-path: polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);
+}
+.p5-badges .p5-status-pill:lang(en) { min-width: 75px; justify-content: center; }
+.p5-badges .p5-status-pill.is-offline { background: #ff7581; }
+.p5-badges .p5-dot { width: 6px; height: 6px; }
+.p5-platform span, .p5-card-group, .p5-price {
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.p5-price { flex: 0 1 auto; max-width: 52%; margin-left: auto; color: #fff; }
+.p5-platform {
+  flex-wrap: wrap; gap: 2px 7px; min-height: 16px;
+  font-size: 11.5px; font-weight: 550; color: #cccbd3;
+}
+.p5-system { display: inline-flex; align-items: center; max-width: 100%; gap: 5px; }
+.p5-platform > span + span { border-left: 1px solid #fff5; padding-left: 7px; line-height: 1.15; }
+
+/* Resource bars keep level, tabular values beside the angled labels. */
+.p5-gauges { display: grid; gap: 7px; padding: 14px var(--pad); }
+.p5-gauge-row {
+  display: grid; grid-template-columns: 65px minmax(0,1fr) 53px; align-items: center; gap: 9px;
+  font-size: 13px; font-weight: 750; line-height: 1.4;
+}
+.p5-gauge-row > span {
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  font-weight: 800; font-size: 11px; background: var(--text); color: var(--card);
+  transform: skewX(-12deg); padding-block: 2px;
+}
+.p5-gauge-row svg { width: 13px; height: 13px; stroke-width: 2.4; }
+.p5-gauge-row strong { text-align: right; font-weight: 800; }
+.p5-gauge-row .p5-bar-track {
+  height: 9px;
+  background: repeating-linear-gradient(105deg, var(--rail) 0 5px, var(--subtle) 5px 7px);
+}
+.p5-gauge-row .p5-bar-fill { box-shadow: inset 0 -2px #0002; }
+.p5-traffic {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: start;
+  margin: 0 var(--pad); border-top: 1px dashed var(--line); padding-block: 12px;
+}
+.p5-direction { display: grid; grid-template-columns: 17px auto; align-items: center; justify-content: start; gap: 3px 4px; }
+.p5-direction:nth-child(2) { justify-content: center; }
+.p5-direction:last-child { justify-content: end; }
+.p5-direction svg { width: 16px; height: 16px; color: var(--muted); stroke-width: 2.5; }
+.p5-direction:first-child svg { color: var(--cpu); stroke-width: 3.5; }
+.p5-direction:nth-child(2) svg { color: var(--ram); stroke-width: 3.5; }
+.p5-direction strong { font-size: clamp(11px,3.2cqw,13px); white-space: nowrap; letter-spacing: -.025em; }
+.p5-direction span { grid-column: 2; font-size: 11px; color: var(--muted); font-weight: 530; white-space: nowrap; }
+.p5-card-meta {
+  display: flex; gap: 10px; align-items: center; margin-top: auto; padding: 8px 48px 8px var(--pad);
+  min-height: 34px; background: var(--subtle); border-top: 1px solid var(--line);
+  font-size: 11px; font-weight: 650; color: var(--muted);
+}
+.p5-card-meta span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.p5-card-meta span:first-child { min-width: 0; overflow: hidden; }
+.p5-card-meta::after {
+  content: ""; margin-left: auto; width: 33px; height: 11px; transform: skewX(-25deg);
+  background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 7px); opacity: .35;
+}
+.p5-card-meta svg { width: 13px; height: 13px; }
+.p5-open-detail {
+  display: grid; position: absolute; bottom: 0; right: 0; place-items: center;
+  color: var(--on-accent); background: var(--p5-accent); width: 43px; height: 34px; padding-left: 8px;
+  clip-path: polygon(13px 0,100% 0,100% 100%,0 100%);
+}
+.p5-open-detail svg { width: 19px; height: 19px; stroke-width: 3.2; }
+
+@container node (max-width: 354px) {
+  .p5-identity { --cut-in: 31cqw; padding-right: 12px; }
+  .p5-identity .p5-portrait span { font-size: 12px; padding-inline: 10px; }
+  .p5-badges { gap: 6px; font-size: 10px; }
+  .p5-direction strong, .p5-platform, .p5-card-meta { font-size: 10.5px; }
+  .p5-direction { gap: 1px; grid-template-columns: 15px auto; }
+  .p5-card-meta { gap: 7px; }
+  .p5-platform { column-gap: 5px; }
+  .p5-platform > span + span { padding-left: 5px; }
+}
+
+/* Compact roster. Keep the probe window alongside the readings on wide screens. */
+.p5-server-grid.is-compact { grid-template-columns: minmax(0,1fr); gap: 14px; }
+.is-compact .p5-card-sheet {
+  --pad: 14px;
+  --strip: 30px;
+  display: grid; align-items: center; grid-template-columns: minmax(250px, 36%) 1fr minmax(110px, .7fr);
+  padding-right: var(--strip);
+}
+.is-compact .p5-identity {
+  --cut-in: clamp(80px,10.4cqw,145px);
+  align-self: stretch; padding-block: 10px; padding-right: 12px; min-height: 96px;
+  border: 0;
+  clip-path: polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);
+}
+.is-compact .p5-identity-text { gap: 6px; padding-right: 7px; }
+.is-compact .p5-card-title { gap: 6px; }
+.is-compact .p5-card-title h3 { font-size: clamp(16px,2cqw,20px); }
+.is-compact .p5-card-title h3.is-long { font-size: 14px; }
+.is-compact .p5-platform { font-size: 10.5px; column-gap: 4px; }
+.is-compact .p5-platform > span + span { padding-left: 4px; }
+.is-compact .p5-badges { font-size: 10px; gap: 6px; }
+.is-compact .p5-identity .p5-portrait span { font-size: 12px; padding-inline: 10px; }
+.is-compact .p5-gauges { padding: 10px var(--pad) 10px 6px; }
+.is-compact .p5-gauge-row {
+  grid-template-columns: 51px minmax(0,1fr) 47px; font-size: 12px; gap: 6px;
+}
+.is-compact .p5-gauge-row > span { font-size: 10.5px; }
+.is-compact .p5-gauge-row svg { display: none; }
+.is-compact .p5-gauge-row .p5-bar-track { height: 7px; }
+.is-compact .p5-traffic {
+  grid-template-columns: minmax(0,1fr); padding: 0 12px; margin: 0; gap: 7px;
+  border: none; border-left: 1px dashed var(--line);
+}
+.is-compact .p5-direction { grid-template-columns: 16px 1fr auto; align-items: center; justify-content: start; }
+.is-compact .p5-direction strong { font-size: 12px; }
+.is-compact .p5-direction span { grid-column: 3; }
+.is-compact .p5-open-detail {
+  width: var(--strip); height: 100%; padding: 0;
+  clip-path: polygon(0 0,100% 0,100% 100%,0 100%,5px 64%);
+}
+@container node (min-width: 760px) {
+  .is-compact .p5-card-sheet:has(> .p5-probes) {
+    grid-template-columns: minmax(269px,1.14fr) minmax(142px,.75fr) minmax(101px,.49fr) minmax(222px,1fr);
+  }
+  .is-compact .p5-probes {
+    grid-column: auto; margin: 9px 0; padding: 0 12px; border: 0; border-left: 1px dashed var(--line);
+  }
+  .is-compact .p5-probe-head { margin-bottom: 3px; }
+  .is-compact .p5-probe-row { min-height: 19px; }
+}
+@container node (min-width: 540px) and (max-width: 1280px) {
+  .is-compact .p5-traffic { gap: 4px; margin-block: 7px; }
+  .is-compact .p5-direction { grid-template-columns: 16px auto; row-gap: 1px; line-height: 1.18; }
+  .is-compact .p5-direction span { grid-column: 2; font-size: 10px; }
+}
+@container node (max-width: 930px) {
+  .is-compact .p5-card-sheet { --strip: 24px; --pad: 11px; }
+  .is-compact .p5-gauge-row { grid-template-columns: 39px minmax(0,1fr) 43px; font-size: 11px; }
+  .is-compact .p5-direction strong { font-size: 11px; }
+  .is-compact .p5-traffic { padding-inline: 8px; }
+  .is-compact .p5-open-detail svg { width: 16px; }
+}
+@container node (max-width: 759px) {
+  .is-compact .p5-card-sheet { grid-template-columns: minmax(265px, 46%) 1fr 105px; }
+  .is-compact .p5-probes { margin: 0 12px 10px; padding-top: 8px; }
+  .is-compact .p5-probe-row { min-height: 18px; }
+}
+@container node (max-width: 539px) {
+  .is-compact .p5-card-sheet { grid-template-columns: minmax(0,1fr); padding: 0; }
+  .is-compact .p5-identity {
+    --cut-in: clamp(81px,26cqw,114px); min-height: 70px; padding-right: 32px;
+    clip-path: none; border: 0;
+  }
+  .is-compact .p5-identity, .is-compact .p5-open-detail { grid-area: 1 / 1; }
+  .is-compact .p5-open-detail { position: relative; place-self: stretch end; width: 31px; height: auto; }
+  .is-compact .p5-platform, .is-compact .p5-direction span { display: none; }
+  .is-compact .p5-gauges { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; padding: 10px var(--pad); }
+  .is-compact .p5-gauge-row { grid-template-columns: 1fr auto; gap: 5px; }
+  .is-compact .p5-gauge-row > span { min-width: 34px; padding: 0; }
+  .is-compact .p5-gauge-row .p5-bar-track { grid-column: 1/-1; grid-row: 2; height: 5px; }
+  .is-compact .p5-traffic { grid-template-columns: repeat(3,minmax(0,1fr)); padding: 0 var(--pad) 10px; gap: 0; border: 0; }
+  .is-compact .p5-direction { grid-template-columns: 15px auto; gap: 2px; }
+  .is-compact .p5-direction:nth-child(2) { justify-content: center; }
+  .is-compact .p5-direction:last-child { justify-content: end; }
+}
