@@ -135,6 +135,10 @@ export function toggleColorScheme() {
 
 function savePatch(patch) {
   const operation = pendingSave.then(async () => {
+    // Check inside the queue so two identical saves produce one D1 write.
+    const unchanged = Object.keys(patch).every(key =>
+      JSON.stringify(patch[key]) === JSON.stringify(storedOptions.value[key]));
+    if (unchanged) return;
     const payload = { ...storedOptions.value, ...patch };
     const result = await saveThemeOptions(payload);
     if (result?.success !== true) throw new Error(result?.message || 'Theme settings were not saved');

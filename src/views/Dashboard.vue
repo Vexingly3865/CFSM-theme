@@ -1,8 +1,8 @@
 <template>
   <main class="p5-main p5-dashboard">
-    <P5HeroBanner :stats="stats"
-      :selected="selectedStatus" :loading="loading || !!loadError" @filter="selectedStatus = $event" />
     <div class="p5-wrap">
+      <NodeOverview :stats="stats" :selected="selectedStatus"
+        :loading="loading || !!loadError" @filter="selectedStatus = $event" />
       <NodeAssets v-if="!loadError && assetViews.length" :nodes="assetViews" />
       <section class="p5-toolbar">
         <nav class="p5-group-tabs" :aria-label="t('groups')">
@@ -50,27 +50,20 @@
           :layout-mode="layoutMode" />
       </section>
     </div>
-    <WsTimeoutModal
-      :visible="timeoutPrompt"
-      :minutes="timeoutMinutesValue"
-      @continue="resumeAfterTimeout"
-      @stay-paused="stayPausedAfterTimeout"
-    />
   </main>
 </template>
 
 <script setup>
-import { ref, reactive, shallowRef, computed, watch, onActivated, onDeactivated, onBeforeUnmount } from 'vue';
+import { ref, reactive, shallowRef, computed, onActivated, onDeactivated, onBeforeUnmount } from 'vue';
 import { LayoutGrid, List, Search, X } from '@lucide/vue';
 import ServerCard from '../components/ServerCard.vue';
-import P5HeroBanner from '../components/P5HeroBanner.vue';
+import NodeOverview from '../components/NodeOverview.vue';
 import P5LoadingState from '../components/P5LoadingState.vue';
-import WsTimeoutModal from '../components/WsTimeoutModal.vue';
 import { getServers } from '../utils/api.js';
 import { getApiBases } from '../utils/config.js';
 import { assignServerCharacters } from '../utils/serverCharacters.js';
 import { isServerOnline } from '../utils/format.js';
-import { rememberDisplayConfig, useConfig } from '../composables/useConfig.js';
+import { rememberDisplayConfig } from '../composables/useConfig.js';
 import NodeAssets from '../components/NodeAssets.vue';
 import { useI18n } from '../composables/useI18n.js';
 import {
@@ -80,9 +73,6 @@ import {
 } from '../composables/useServerCardData.js';
 import { useWebSocket } from '../composables/useWebSocket.js';
 
-const emit = defineEmits(['ws-state']);
-
-const { sysConfig } = useConfig();
 const layoutMode = ref('grid');
 const { t } = useI18n();
 const { getView } = useServerCardData();
@@ -200,20 +190,16 @@ function applyStatsFromApi(results) {
 /**
  * Fetches GET /api/servers ONCE per apiBase and returns WS subscribe specs (each base only gets its own IDs).
  */
-async function fetchAllServersOnce() {
-  if (activeAbortController) {
-    activeAbortController.abort();
-  }
-  activeAbortController = new AbortController();
-
+async function fetchAllServersOnce(signal) {
   const bases = getApiBases();
   const responses = await Promise.all(
     bases.map(async (base) => {
-      const data = await getServers(base, { signal: activeAbortController.signal });
+      const data = await getServers(base, { signal });
       return { base, data };
     })
   );
 
+  signal.throwIfAborted();
   const nextMap = new Map();
   const wsSpecs = [];
   const rawResults = [];
@@ -280,40 +266,19 @@ function handleWsBatchFlush(batch) {
   if (changed.size) refreshViews(changed);
 }
 
-const {
-  connectionState,
-  wsTimedOut,
-  timeoutPrompt,
-  timeoutMinutesValue,
-  connect: connectWs,
-  disconnect: disconnectWs,
-  resumeAfterTimeout,
-  stayPausedAfterTimeout,
-} = useWebSocket({
-  throttleMs: 1000, // Strict max 1 render/sec on Dashboard
+const { connect: connectWs, disconnect: disconnectWs } = useWebSocket({
   onBatchFlush: handleWsBatchFlush,
-  onVisibilityResume: async () => {
+  onVisibilityResume: async signal => {
     // Visibility restored: single REST sync then reconnect WS
     try {
       loadError.value = null;
-      return await fetchAllServersOnce();
+      return await fetchAllServersOnce(signal);
     } catch (err) {
-      if (err?.name !== 'AbortError') {
-        loadError.value = err;
-      }
+      if (!signal.aborted && err?.name !== 'AbortError') loadError.value = err;
       throw err;
     }
   },
-  getTimeoutMinutes: () => sysConfig.frontend_ws_timeout_minutes,
 });
-
-watch(
-  connectionState,
-  (val) => {
-    if (active) emit('ws-state', val);
-  },
-  { immediate: true }
-);
 
 const visibleServerViews = computed(() =>
   serverViews.value.filter((v) => !v.isHidden)
@@ -374,7 +339,9 @@ async function initDashboard() {
   disconnectWs();
 
   try {
-    const wsSpecs = await fetchAllServersOnce();
+    activeAbortController?.abort();
+    activeAbortController = new AbortController();
+    const wsSpecs = await fetchAllServersOnce(activeAbortController.signal);
     initialized = true;
     if (active && wsSpecs.length > 0) {
       connectWs(wsSpecs);
@@ -394,11 +361,10 @@ onActivated(() => {
   document.addEventListener('keydown', focusSearch);
   if (!initialized) {
     if (!activeAbortController) initDashboard();
-  } else if (!wsTimedOut.value) {
+  } else {
     refreshViews();
     connectWs(subscriptions);
   }
-  emit('ws-state', connectionState.value);
 });
 
 onDeactivated(() => {

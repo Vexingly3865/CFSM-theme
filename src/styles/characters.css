@@ -1,6 +1,8 @@
 /* Shared by the page root and the ten local samples in the theme picker.
    --print is a background shorthand, tinted with the element's currentColor. */
 :root, [data-character="joker"] {
+  --angle: -7deg;
+  --portrait-shape: polygon(0 0,100% 3%,93% 100%,4% 97%);
   --p5-accent: #df102b;
   --p5-accent-bright: #ff4255;
   --p5-accent-dark: #ae0e29;
@@ -15,6 +17,8 @@
   --cut: polygon(0 10%,93% 0,91% 7%,100% 4%,94% 58%,99% 49%,93% 90%,8% 100%,10% 94%,1% 97%,4% 20%);
 }
 [data-character="panther"] {
+  --angle: -10deg;
+  --portrait-shape: polygon(0 0,51% 9%,100% 0,94% 84%,52% 100%,5% 87%);
   --p5-accent: #d40b65;
   --p5-accent-bright: #ff5ca6;
   --p5-accent-dark: #a60c50;
@@ -37,6 +41,8 @@
   --swap-paper: #c22474;
 }
 [data-character="fox"] {
+  --angle: -4deg;
+  --portrait-shape: polygon(0 3%,96% 0,92% 6%,100% 4%,96% 94%,90% 91%,100% 100%,0 98%,5% 83%);
   --p5-accent: #234dcc;
   --p5-accent-bright: #73a9ff;
   --p5-accent-dark: #25409e;
@@ -52,6 +58,8 @@
   --cut: polygon(2% 9%,100% 1%,96% 11%,100% 9%,95% 20%,99% 18%,96% 82%,98% 87%,91% 89%,95% 93%,0 100%,3% 89%,1% 93%,5% 13%,0 17%);
 }
 [data-character="queen"] {
+  --angle: -3deg;
+  --portrait-shape: polygon(16% 0,100% 0,100% 88%,86% 100%,0 100%,0 14%);
   --p5-accent: #48dce5;
   --p5-accent-bright: #89f4ff;
   --p5-accent-dark: #006173;
@@ -68,6 +76,8 @@
   --cut: polygon(0 19%,7% 1%,100% 1%,100% 73%,92% 96%,2% 96%,2% 76%,0 76%);
 }
 [data-character="oracle"] {
+  --angle: 0deg;
+  --portrait-shape: polygon(0 0,70% 0,70% 5%,88% 5%,88% 0,100% 0,100% 100%,0 100%,0 33%,5% 33%,5% 17%,0 17%);
   --p5-accent: #94f63b;
   --p5-accent-bright: #b1ff62;
   --p5-accent-dark: #326608;
@@ -85,6 +95,8 @@
   --cut: polygon(0 5%,68% 5%,68% 0,87% 0,87% 5%,99% 5%,99% 60%,96% 60%,96% 72%,100% 72%,100% 94%,54% 94%,54% 100%,39% 100%,39% 94%,2% 94%,2% 48%,0 48%);
 }
 [data-character="skull"] {
+  --angle: -11deg;
+  --portrait-shape: polygon(0 3%,100% 0,94% 43%,100% 39%,95% 100%,1% 97%,8% 50%,2% 55%);
   --p5-accent: #ffda16;
   --p5-accent-bright: #ffeb50;
   --p5-accent-dark: #815600;
@@ -99,6 +111,8 @@
   --cut: polygon(1% 6%,73% 3%,70% 14%,99% 0,94% 28%,100% 24%,95% 94%,42% 97%,45% 87%,2% 100%,6% 59%,0 66%);
 }
 [data-character="mona"] {
+  --angle: -5deg;
+  --portrait-shape: polygon(0 0,28% 12%,76% 12%,100% 0,98% 70%,83% 100%,16% 100%,2% 70%);
   --p5-accent: #139fff;
   --p5-accent-bright: #5ec5ff;
   --p5-accent-dark: #005695;
@@ -115,6 +129,8 @@
   --cut: polygon(0 0,10% 7%,89% 7%,100% 0,98% 85%,91% 94%,9% 98%,2% 87%);
 }
 [data-character="crow"] {
+  --angle: 0deg;
+  --portrait-shape: polygon(50% 0,98% 9%,98% 93%,50% 100%,2% 93%,2% 9%);
   --p5-accent: #edc58a;
   --p5-accent-bright: #ffe4ac;
   --p5-accent-dark: #794318;
@@ -131,6 +147,8 @@
   --cut: polygon(0 48%,4% 2%,96% 2%,100% 48%,96% 96%,4% 96%);
 }
 [data-character="noir"] {
+  --angle: -5deg;
+  --portrait-shape: inset(0 round 42% 42% 16% 16%);
   --p5-accent: #b490ff;
   --p5-accent-bright: #d0aeff;
   --p5-accent-dark: #65359b;
@@ -147,6 +165,8 @@
   --cut: polygon(0 18%,4% 16%,6% 4%,94% 4%,96% 16%,100% 18%,100% 82%,96% 84%,94% 96%,6% 96%,4% 84%,0 82%);
 }
 [data-character="violet"] {
+  --angle: -8deg;
+  --portrait-shape: polygon(3% 2%,50% 8%,97% 2%,94% 57%,100% 100%,50% 95%,0 100%,6% 57%);
   --p5-accent: #ff7769;
   --p5-accent-bright: #ff9488;
   --p5-accent-dark: #a72a3f;

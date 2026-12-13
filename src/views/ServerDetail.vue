@@ -6,7 +6,6 @@
         <button type="button" class="p5-btn p5-btn-ghost" @click="goBack">
           ← {{ t('backToDashboard') }}
         </button>
-        <CharacterSwitcher inline />
       </div>
 
       <!-- Permitted History Time Ranges ONLY -->
@@ -18,7 +17,7 @@
           class="p5-range-btn tabular-nums"
           :class="{ 'is-active': selectedHours === hr }"
           :aria-pressed="selectedHours === hr"
-          :disabled="historyLoading"
+          :disabled="loading || historyLoading"
           @click="selectHours(hr)"
         >
           {{ t(`timeRanges.${hr}`) }}
@@ -42,13 +41,9 @@
     <P5LoadingState v-else-if="loading && !serverView" />
 
     <template v-else-if="serverView">
-      <!-- Hero Dossier Card with Phantom Thief Standee -->
       <section class="p5-dossier">
-        <div class="p5-dossier-standee" aria-hidden="true">
-          <CharacterArt :character="serverCharacter" />
-          <span class="p5-dossier-char-code">{{ serverCharacter.codename }}</span>
-        </div>
         <div class="p5-dossier-top">
+          <NodePortrait :character="serverCharacter" />
           <div class="p5-dossier-ident">
             <FlagOsIcon
               v-if="serverView.flagUrl || serverView.countryCode"
@@ -298,26 +293,18 @@
       </section>
     </template>
 
-    <WsTimeoutModal
-      :visible="timeoutPrompt"
-      :minutes="timeoutMinutesValue"
-      @continue="resumeAfterTimeout"
-      @stay-paused="stayPausedAfterTimeout"
-    />
   </main>
 </template>
 
 <script setup>
 import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import CharacterSwitcher from '../components/CharacterSwitcher.vue';
-import CharacterArt from '../components/CharacterArt.vue';
+import NodePortrait from '../components/NodePortrait.vue';
 import FlagOsIcon from '../components/FlagOsIcon.vue';
 import ServerName from '../components/ServerName.vue';
 import HistoryChart from '../components/HistoryChart.vue';
 import { readProbeValue } from '../utils/probes.js';
 import P5LoadingState from '../components/P5LoadingState.vue';
-import WsTimeoutModal from '../components/WsTimeoutModal.vue';
 import { ALLOWED_HISTORY_HOURS, getHistoryAll, getServer } from '../utils/api.js';
 import { getApiBaseByIndex } from '../utils/config.js';
 import { getServerCharacter } from '../utils/serverCharacters.js';
@@ -336,7 +323,7 @@ import {
   normalizeTimestampMs,
   parseGpuInfo,
 } from '../utils/format.js';
-import { getDisplayConfig, useConfig } from '../composables/useConfig.js';
+import { getDisplayConfig } from '../composables/useConfig.js';
 import { useI18n } from '../composables/useI18n.js';
 import {
   extractDiskIo,
@@ -349,11 +336,8 @@ import { useWebSocket } from '../composables/useWebSocket.js';
 
 const MAX_LIVE_HISTORY_POINTS = 360;
 
-const emit = defineEmits(['ws-state']);
-
 const route = useRoute();
 const router = useRouter();
-const { sysConfig } = useConfig();
 const { lang, t } = useI18n();
 const { getView } = useServerCardData();
 
@@ -651,12 +635,13 @@ async function fetchServerAndHistory(hours, signal) {
   const [srvPayload, histPayload] = await Promise.all([
     getServer(id, base, { signal }),
     getHistoryAll(id, hours, base, { signal }).catch((err) => {
-      if (err?.name === 'AbortError') throw err;
+      if (signal.aborted || err?.name === 'AbortError') throw err;
       historyError.value = err;
       return null;
     }),
   ]);
 
+  signal.throwIfAborted();
   const srvObj = srvPayload?.server || srvPayload?.data || srvPayload;
   rawServer.value = normalizeServerRecord(srvObj, base.index);
 
@@ -671,24 +656,26 @@ async function fetchServerAndHistory(hours, signal) {
 }
 
 async function selectHours(hr) {
-  if (selectedHours.value === hr) return;
+  if (loading.value || historyLoading.value || selectedHours.value === hr) return;
+  const { signal } = activeAbortController;
   selectedHours.value = hr;
   historyLoading.value = true;
   historyError.value = null;
 
   try {
-    const histPayload = await getHistoryAll(currentServerId.value, hr, currentBase.value);
+    const histPayload = await getHistoryAll(currentServerId.value, hr, currentBase.value, { signal });
+    signal.throwIfAborted();
     const rows = extractHistoryArray(histPayload)
       .map(normalizeHistoryRow)
       .filter(Boolean)
       .sort((a, b) => a._ts - b._ts);
     historyRows.value = rows;
   } catch (err) {
-    if (err?.name !== 'AbortError') {
+    if (!signal.aborted && err?.name !== 'AbortError') {
       historyError.value = err;
     }
   } finally {
-    historyLoading.value = false;
+    if (!signal.aborted) historyLoading.value = false;
   }
 }
 
@@ -727,22 +714,14 @@ function handleWsBatchFlush(batch) {
   }
 }
 
-const {
-  connectionState,
-  timeoutPrompt,
-  timeoutMinutesValue,
-  connect: connectWs,
-  disconnect: disconnectWs,
-  resumeAfterTimeout,
-  stayPausedAfterTimeout,
-} = useWebSocket({
-  throttleMs: 1000,
+const { connect: connectWs, disconnect: disconnectWs } = useWebSocket({
   onBatchFlush: handleWsBatchFlush,
-  onVisibilityResume: async () => {
+  onVisibilityResume: async signal => {
     // Visibility restored: refresh /api/server once, then reconnect subscribe=<id>
     try {
       loadError.value = null;
-      const response = await getServer(currentServerId.value, currentBase.value, { signal: activeAbortController.signal });
+      const response = await getServer(currentServerId.value, currentBase.value, { signal });
+      signal.throwIfAborted();
       rawServer.value = normalizeServerRecord(response?.server || response?.data || response, currentBase.value.index);
       return [
         {
@@ -753,35 +732,27 @@ const {
         },
       ];
     } catch (err) {
-      if (err?.name !== 'AbortError') {
-        loadError.value = err;
-      }
+      if (!signal.aborted && err?.name !== 'AbortError') loadError.value = err;
       throw err;
     }
   },
-  getTimeoutMinutes: () => sysConfig.frontend_ws_timeout_minutes,
 });
-
-watch(
-  connectionState,
-  (val) => {
-    emit('ws-state', val);
-  },
-  { immediate: true }
-);
 
 async function initDetail() {
   if (!currentServerId.value) return;
   if (activeAbortController) activeAbortController.abort();
   activeAbortController = new AbortController();
+  const { signal } = activeAbortController;
 
   loading.value = true;
+  historyLoading.value = false;
   loadError.value = null;
   historyError.value = null;
   disconnectWs();
 
   try {
-    await fetchServerAndHistory(selectedHours.value, activeAbortController.signal);
+    await fetchServerAndHistory(selectedHours.value, signal);
+    signal.throwIfAborted();
     // Detail page MUST use subscribe=<id> (never subscribe=all!)
     connectWs([
       {
@@ -792,16 +763,16 @@ async function initDetail() {
       },
     ]);
   } catch (err) {
-    if (err?.name !== 'AbortError') {
+    if (!signal.aborted && err?.name !== 'AbortError') {
       loadError.value = err;
     }
   } finally {
-    loading.value = false;
+    if (!signal.aborted) loading.value = false;
   }
 }
 
 watch(
-  () => [route.params.id, route.query.base],
+  [currentServerId, currentBase],
   () => {
     selectedHours.value = 0.167;
     initDetail();
@@ -813,8 +784,6 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-  if (activeAbortController) activeAbortController.abort();
-  disconnectWs();
-  emit('ws-state', 'disconnected');
+  activeAbortController?.abort();
 });
 </script>

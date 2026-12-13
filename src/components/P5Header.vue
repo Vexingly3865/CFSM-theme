@@ -9,9 +9,11 @@
         <h1>{{ sysConfig.site_title || 'CF Server Monitor' }}</h1>
       </RouterLink>
       <div class="p5-header-actions">
-        <span class="p5-ws-badge" :class="'is-' + wsState" :title="wsLabel" :aria-label="wsLabel" role="status">
+        <button type="button" class="p5-ws-badge" :class="'is-' + wsState" :disabled="!canToggle"
+          :title="wsAction" :aria-label="wsAction" @click="$emit('toggle-live')">
           <i class="p5-dot" /><span>{{ wsLabel }}</span>
-        </span>
+          <Play v-if="canResume" :size="14" /><Pause v-else :size="14" />
+        </button>
         <button type="button" class="p5-nav-btn" :title="lang === 'zh' ? 'Switch to English' : '切换中文'" @click="setLanguage(lang === 'zh' ? 'en' : 'zh')">
           <Languages />
         </button>
@@ -32,15 +34,18 @@
 <script setup>
 import ThemeEmblem from './ThemeEmblem.vue';
 import { computed } from 'vue';
-import { Languages, Sun, Moon, Settings, UserRound, ArrowUpRight } from '@lucide/vue';
+import { Languages, Sun, Moon, Pause, Play, Settings, UserRound, ArrowUpRight } from '@lucide/vue';
 import { useConfig } from '../composables/useConfig.js';
 import { useTheme } from '../composables/useTheme.js';
 import { useI18n } from '../composables/useI18n.js';
 import { getAdminUrl } from '../utils/config.js';
 import { PHANTOM_EMBLEM_URL as mask } from '../utils/p5Assets.js';
 
-const props = defineProps({ wsState: { type: String, default: 'disconnected' } });
-defineEmits(['open-theme-drawer']);
+const props = defineProps({
+  wsState: { type: String, default: 'disconnected' },
+  canToggle: Boolean,
+});
+defineEmits(['open-theme-drawer', 'toggle-live']);
 const { sysConfig } = useConfig();
 const { resolvedMode, toggleColorScheme, activeCharacter } = useTheme();
 const { lang, setLanguage, t } = useI18n();
@@ -48,4 +53,8 @@ const adminUrl = getAdminUrl();
 const wsLabel = computed(() => t({
   live: 'wsLive', connecting: 'wsConnecting', paused: 'wsPaused',
 }[props.wsState] || 'wsDisconnected'));
+const canResume = computed(() => ['paused', 'disconnected'].includes(props.wsState));
+const wsAction = computed(() => props.canToggle
+  ? wsLabel.value + ' · ' + t(canResume.value ? 'wsResume' : 'wsPause')
+  : wsLabel.value);
 </script>

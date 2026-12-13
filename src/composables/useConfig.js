@@ -3,12 +3,21 @@ import { getConfig } from '../utils/api.js';
 import { configureHttpAuth } from '../utils/http.js';
 import { getMetaBackgroundImage, getMetaTitle, getPrimaryApiBase } from '../utils/config.js';
 
+const DEFAULT_LIVE_MINUTES = 10;
+
+// Older Workers can omit this field. An explicit zero always means unlimited.
+export function liveTimeoutMinutes(value) {
+  if (typeof value !== 'number' && !(typeof value === 'string' && value.trim())) return DEFAULT_LIVE_MINUTES;
+  const minutes = Number(value);
+  return Number.isFinite(minutes) && minutes >= 0 ? minutes : DEFAULT_LIVE_MINUTES;
+}
+
 const sysConfig = reactive({
   is_public: true,
   authorization: false,
   turnstile_enabled: false,
   turnstile_site_key: '',
-  frontend_ws_timeout_minutes: 0,
+  frontend_ws_timeout_minutes: DEFAULT_LIVE_MINUTES,
   show_three_net_details: false,
   preferred_theme: 'auto',
   default_language: 'zh',
@@ -126,7 +135,7 @@ export function ensureConfigLoaded() {
       sysConfig.turnstile_enabled =
         cfg.turnstile_enabled === true || cfg.turnstile_enabled === '1' || cfg.turnstile_enabled === 1;
       sysConfig.turnstile_site_key = String(cfg.turnstile_site_key || '');
-      sysConfig.frontend_ws_timeout_minutes = Number(cfg.frontend_ws_timeout_minutes) || 0;
+      sysConfig.frontend_ws_timeout_minutes = liveTimeoutMinutes(cfg.frontend_ws_timeout_minutes);
       sysConfig.show_three_net_details =
         cfg.show_three_net_details === true ||
         cfg.show_three_net_details === '1' ||

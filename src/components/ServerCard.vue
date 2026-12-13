@@ -1,9 +1,7 @@
 <template>
   <RouterLink class="p5-server-card" :class="[{ 'is-offline': !view.online }, 'is-' + layoutMode]" :to="detail">
     <div class="p5-identity">
-      <div class="p5-card-cover" aria-hidden="true">
-        <CharacterArt :character="character" />
-      </div>
+      <NodePortrait :character="character" />
       <div class="p5-identity-text">
         <div class="p5-badges">
           <span class="p5-status-pill" :class="view.online ? 'is-online' : 'is-offline'">
@@ -63,7 +61,7 @@ import { computed } from 'vue';
 import { ArrowUp, ArrowDown, ArrowUpRight, Clock3, Cpu, HardDrive, MapPin, MemoryStick } from '@lucide/vue';
 import FlagOsIcon from './FlagOsIcon.vue';
 import ServerName from './ServerName.vue';
-import CharacterArt from './CharacterArt.vue';
+import NodePortrait from './NodePortrait.vue';
 import SparklineMini from './SparklineMini.vue';
 import { useI18n } from '../composables/useI18n.js';
 import { getApiBases } from '../utils/config.js';

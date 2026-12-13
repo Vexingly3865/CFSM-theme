@@ -1,20 +1,22 @@
 <template>
-  <div class="p5-switcher" :class="{ 'is-inline': inline }">
-    <button v-if="!inline" type="button" :aria-label="t('hero.previous')" :title="t('hero.previous')" @click="cycle(-1)">
-      <ChevronLeft />
+  <div class="p5-signature">
+    <button type="button" class="p5-autograph" aria-haspopup="dialog" :title="t('hero.choose')"
+      :aria-label="t('hero.choose') + ' · ' + name + ' · ' + code" @click="openPicker">
+      <span class="p5-alias" aria-live="polite">{{ code }}<ThemeEmblem sticker /></span>
+      <span class="p5-caption">{{ name }}<i />{{ t('themes.' + activeCharacter.id) }}</span>
     </button>
-    <button type="button" class="p5-switcher-pick" aria-haspopup="dialog"
-      :title="t('hero.choose')" :aria-label="t('hero.choose') + ' · ' + name + ' · ' + code" @click="openPicker">
-      <ThemeEmblem v-if="inline" />
-      <span aria-live="polite">
-        {{ code }}
-        <small v-if="!inline && lang === 'zh'">{{ name }}</small>
-      </span>
-      <ChevronDown />
-    </button>
-    <button v-if="!inline" type="button" :aria-label="t('hero.next')" :title="t('hero.next')" @click="cycle(1)">
-      <ChevronRight />
-    </button>
+    <div class="p5-switcher">
+      <button type="button" :aria-label="t('hero.previous')" :title="t('hero.previous')" @click="cycle(-1)">
+        <ChevronLeft />
+      </button>
+      <button type="button" class="p5-switcher-pick" aria-haspopup="dialog"
+        :aria-label="t('hero.choose')" :title="t('hero.choose')" @click="openPicker">
+        <LayoutGrid /><b>{{ number }}</b><span>/ {{ P5_CHARACTER_LIST.length }}</span>
+      </button>
+      <button type="button" :aria-label="t('hero.next')" :title="t('hero.next')" @click="cycle(1)">
+        <ChevronRight />
+      </button>
+    </div>
   </div>
 
   <dialog ref="picker" class="p5-picker" aria-labelledby="p5-picker-title"
@@ -39,20 +41,20 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onDeactivated, ref } from 'vue';
-import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X } from '@lucide/vue';
+import { computed, nextTick, ref } from 'vue';
+import { ChevronLeft, ChevronRight, LayoutGrid, RotateCcw, X } from '@lucide/vue';
 import ThemeEmblem from './ThemeEmblem.vue';
 import CharacterGrid from './CharacterGrid.vue';
 import { useI18n } from '../composables/useI18n.js';
 import { useTheme } from '../composables/useTheme.js';
 import { getCharacterById, P5_CHARACTER_LIST } from '../utils/p5Assets.js';
 
-defineProps({ inline: Boolean });
-const { t, lang } = useI18n();
+const { t } = useI18n();
 const { activeCharacter, hasTemporaryCharacter, setTemporaryCharacter, savedCharacter } = useTheme();
 const picker = ref(null);
 const picking = ref(false);
 const code = computed(() => activeCharacter.value.codename);
+const number = computed(() => String(P5_CHARACTER_LIST.indexOf(activeCharacter.value) + 1).padStart(2, '0'));
 const name = computed(() => t('thieves.' + activeCharacter.value.id));
 const defaultName = computed(() => getCharacterById(savedCharacter.value).codename);
 
@@ -73,6 +75,4 @@ function choose(id) {
   setTemporaryCharacter(id);
   picker.value.close();
 }
-
-onDeactivated(() => picker.value?.close());
 </script>

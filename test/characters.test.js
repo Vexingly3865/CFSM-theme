@@ -38,6 +38,19 @@ after(async () => {
   await vite?.close();
 });
 
+test('every wallpaper has its own frame and a focal point inside its source image', () => {
+  const frames = new Set();
+  for (const { id, wall } of cast) {
+    const { src, frame, focusX, focusY, sourceWidth, sourceHeight } = wall;
+    const [x, y, width, height] = frame;
+    assert.ok(x >= 0 && y >= 0 && width > 0 && height > 0, id);
+    assert.ok(x + width <= sourceWidth && y + height <= sourceHeight, id);
+    assert.ok(focusX > 0 && focusX < 1 && focusY > 0 && focusY < 1, id);
+    frames.add([src, ...frame].join(':'));
+  }
+  assert.equal(frames.size, 10);
+});
+
 test('all ten themes affect the page root without changing node art, site background or data', t => {
   const fetch = t.mock.method(globalThis, 'fetch', () => { throw new Error('unexpected request'); });
   theme.initThemeFromConfig({ preferred_theme: 'light', background_image: './assets/custom.webp' });
@@ -79,6 +92,17 @@ test('preview, cancel and failed saves preserve the temporary theme and the last
   assert.equal(attrs.get('data-character'), 'fox');
   theme.setTemporaryCharacter(null);
   assert.equal(attrs.get('data-character'), 'oracle');
+});
+
+test('identical queued billing saves make a single write and preserve the theme', async t => {
+  theme.initThemeFromConfig({ theme_options: { heroCharacter: 'fox' } });
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ success: true }));
+  const data = { costPremiums: { n: { amount: 45 } } };
+  await Promise.all([theme.persistAssetOptions(data), theme.persistAssetOptions(structuredClone(data))]);
+  await theme.persistThemeOptions('fox');
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal(theme.storedOptions.value.heroCharacter, 'fox');
+  assert.deepEqual(theme.storedOptions.value.costPremiums, data.costPremiums);
 });
 
 test('setting the default changes only heroCharacter and reloads with the full theme', async t => {

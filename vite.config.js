@@ -58,10 +58,13 @@ export default defineConfig({
   plugins: [vue(), cfsmRuntimeMetaPlugin()],
   build: {
     outDir: 'dist',
+    modulePreload: false, // One JS bundle, no dynamic imports to preload.
     assetsDir: 'assets',
     emptyOutDir: true,
     copyPublicDir: false,
-    assetsInlineLimit: 0,
+    // CFSM proxies theme assets through the Worker. Bundle the two fonts and
+    // small mask with the existing CSS/JS, keeping large WebP sheets cacheable.
+    assetsInlineLimit: file => /\.(?:woff2|svg)$/i.test(file),
     cssCodeSplit: true,
     rollupOptions: {
       output: {

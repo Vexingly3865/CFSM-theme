@@ -1,0 +1,152 @@
+/* Fixed artwork stays outside both scrollable views. The photo, ink and
+   paper textures span the viewport independently of the number of nodes. */
+.p5-wall {
+  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  background: linear-gradient(115deg, var(--stage-edge), var(--stage) 68%, var(--stage-edge));
+  --portrait-x: max(15%, (100% - 1350px) / 2);
+  --portrait-y: min(35%, 29vw);
+  --art-height: clamp(53vw, 103%, 86vw);
+}
+.p5-wall-photo, .p5-wall-pattern, .p5-wall-shade, .p5-wall-grain {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+.p5-wall-ink {
+  position: absolute; left: var(--portrait-x); top: var(--portrait-y);
+  height: var(--art-height);
+  transform-origin: var(--eye-x) var(--eye-y);
+  transform: translate(calc(-1 * var(--eye-x)), calc(-1 * var(--eye-y))) scaleX(var(--flip, 1));
+  mask-image: linear-gradient(90deg, transparent, black 9% 78%, transparent),
+    linear-gradient(0deg, transparent, black 17% 96%, transparent);
+  mask-composite: intersect;
+  isolation: isolate;
+}
+.p5-wall-ink.is-flipped { --flip: -1; }
+/* Mona's eyes span a third of the tile. Keep both visible on tall screens. */
+html[data-character="mona"] .p5-wall {
+  --art-height: clamp(48vw, 92%, 61vw);
+  --portrait-y: min(35%, 24vw);
+}
+.p5-wall-ink svg { width: 100%; height: 100%; display: block; overflow: hidden; }
+.p5-wall-ink::after {
+  content: ""; position: absolute; inset: 0;
+  background: var(--p5-accent); mix-blend-mode: color;
+  mask-image: radial-gradient(ellipse 21% 37% at var(--eye-x) var(--eye-y), transparent 37%, #000 87%);
+}
+html:is([data-character="joker"],[data-character="oracle"],[data-character="noir"]) .p5-wall-ink::after { display: none; }
+.p5-wall-shade {
+  background: linear-gradient(105deg, transparent 17%, color-mix(in srgb, var(--stage) 73%, transparent) 40%, #0a0a1020),
+    linear-gradient(0deg, var(--stage), transparent 44%);
+}
+.p5-wall-pattern {
+  color: var(--p5-accent); opacity: .92;
+  mask-image: linear-gradient(95deg, black 18%, #0004 40% 89%, #000a);
+}
+.p5-wall-grain {
+  color: var(--p5-accent-bright); opacity: .2;
+  background: var(--print); background-size: var(--print-size);
+  mask-image: linear-gradient(115deg, transparent 29%, black 61%);
+}
+.p5-art-error {
+  position: fixed; z-index: 22; bottom: 12px; right: 12px;
+  background: #100b11; color: white; border-left: 4px solid var(--p5-accent); padding: 8px 14px;
+}
+
+/* A character's name doubles as the theme picker on both routes. */
+.p5-signature {
+  position: fixed; z-index: 2; bottom: clamp(30px, 8svh, 130px);
+  left: max(var(--edge), (100% - 1990px) / 2);
+  display: grid; justify-items: start; gap: clamp(20px, 4svh, 50px);
+  color: #fff; --type: min(6.6vw, 12svh, 126px);
+}
+.p5-autograph { display: grid; justify-items: start; transform: rotate(var(--angle, -7deg)); }
+.p5-alias {
+  display: flex; align-items: flex-start; padding-left: .06em;
+  font: var(--type)/1 var(--display); letter-spacing: -.025em;
+  -webkit-text-stroke: .075em #09090e; paint-order: stroke fill;
+  text-shadow: .047em .06em #09090e, .075em .1em var(--p5-accent);
+  transform: skew(-10deg);
+}
+html[data-character="panther"] .p5-alias { font-size: calc(var(--type) * .84); }
+.p5-alias svg {
+  color: var(--p5-accent); margin: -.24em 0 0 -.02em; width: .74em; height: .74em;
+  transform: skew(10deg) rotate(17deg); transition: transform .18s;
+}
+html:is([data-character="crow"], [data-character="oracle"]) .p5-alias {
+  transform: none; letter-spacing: .015em;
+}
+html[data-character="crow"] .p5-alias { color: var(--p5-accent-bright); }
+html[data-character="fox"] .p5-alias { letter-spacing: .06em; }
+html[data-character="queen"] .p5-alias { transform: skew(-15deg); }
+html[data-character="noir"] .p5-alias { color: #f8ecff; text-shadow: .04em .06em #09090e, .07em .09em var(--second); }
+.p5-autograph:hover svg { transform: skew(10deg) rotate(31deg) scale(1.12); }
+.p5-caption {
+  position: relative; isolation: isolate;
+  display: flex; align-items: center; gap: .78em; margin: .5em 0 0 .35em;
+  padding: .55em 1.35em; font-size: clamp(12px,1vw,18px); font-weight: 850;
+  line-height: 1.3; color: var(--on-accent); white-space: nowrap;
+}
+.p5-caption::before {
+  content: ""; z-index: -1; position: absolute; inset: 0;
+  clip-path: var(--cut); background: var(--p5-accent);
+}
+.p5-caption i { height: .9em; width: 2px; background: currentColor; transform: skew(-12deg); opacity: .65; }
+.p5-switcher {
+  display: flex; align-items: center; gap: 4px; transform: skew(-9deg);
+  padding-left: 2px;
+}
+.p5-switcher button {
+  display: flex; align-items: center; justify-content: center; height: 43px; min-width: 42px;
+  background: #090910ee; color: #fff; border: 1px solid #ffffff65; border-radius: 4px;
+  transition: color .2s, background .2s;
+}
+.p5-switcher svg { width: 19px; transform: skew(9deg); stroke-width: 2.5; }
+.p5-switcher .p5-switcher-pick { gap: 6px; padding-inline: 16px; color: #111016; background: #fffdf9; }
+.p5-switcher-pick svg { margin-right: 3px; width: 16px; }
+.p5-switcher-pick b { font: 20px/1 var(--display); }
+.p5-switcher-pick span { font-size: 13px; font-weight: 650; opacity: .72; }
+.p5-switcher button:hover { color: var(--on-accent); background: var(--p5-accent); border-color: var(--p5-accent); }
+
+@media (max-width: 960px) {
+  .p5-wall, html[data-character="mona"] .p5-wall {
+    --portrait-x: 74%;
+    --portrait-y: clamp(132px, 16vw + 72px, 192px);
+  }
+  .p5-wall-ink {
+    --flip: -1;
+    height: clamp(390px, 116vw, 695px);
+    mask-image: linear-gradient(0deg, transparent, black 31% 92%, transparent);
+  }
+  .p5-wall-ink.is-flipped { --flip: 1; }
+  html[data-character="mona"] .p5-wall-ink { height: clamp(300px, 87vw, 620px); }
+  .p5-wall-shade {
+    background: radial-gradient(ellipse 65% 400px at 0 16%, var(--stage), transparent),
+      linear-gradient(180deg,transparent 175px, var(--stage-edge) 72%,var(--stage));
+  }
+  .p5-wall-pattern { opacity: .45; }
+  .p5-wall-grain { opacity: .17; }
+  .p5-signature {
+    position: relative; bottom: auto; left: auto; width: max-content;
+    --type: clamp(44px, 11vw, 79px);
+    margin: clamp(24px,5.8vw,44px) 0 4px var(--edge);
+    gap: 17px;
+  }
+  .p5-caption { font-size: clamp(10px,2.5vw,14px); padding: .47em 1em; }
+  .p5-switcher { gap: 3px; }
+  .p5-switcher button { min-width: 36px; height: 36px; }
+  .p5-switcher .p5-switcher-pick { padding-inline: 11px; gap: 4px; }
+  .p5-switcher-pick b { font-size: 17px; }
+  .p5-switcher-pick span { font-size: 12px; }
+}
+@media (max-width: 420px) {
+  html:lang(en) .p5-caption { font-size: 10px; gap: .46em; }
+}
+@media (max-width: 360px) {
+  html:lang(en) .p5-caption { font-size: 9px; }
+  .p5-signature { --type: 40px; }
+  .p5-switcher .p5-switcher-pick { padding-inline: 8px; }
+  .p5-wall, html[data-character="mona"] .p5-wall { --portrait-x: 76%; }
+}
+@media (max-height: 520px) and (min-width: 961px) {
+  .p5-signature { bottom: 14px; --type: 9svh; gap: 10px; }
+  .p5-wall { --portrait-y: 39%; }
+}

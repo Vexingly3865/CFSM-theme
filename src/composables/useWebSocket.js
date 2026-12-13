@@ -1,60 +1,62 @@
-import { ref, onBeforeUnmount } from 'vue';
+import { inject, onBeforeUnmount, provide, ref } from 'vue';
 import { buildWsUrl } from '../utils/config.js';
 import { getJwtToken } from '../utils/http.js';
 
-const BASE_BACKOFF_MS = 1500;
+const LIVE_MONITOR = Symbol('live-monitor');
+const BASE_BACKOFF_MS = 2000;
 const MAX_BACKOFF_MS = 30000;
-const MAX_RETRIES = 8;
+const MAX_RETRIES = 5;
+const STABLE_MS = 30000;
+const VISIBLE_SETTLE_MS = 350;
 
-/**
- * WebSocket controller strictly obeying CF-Server-Monitor rules:
- * - Multi-apiBase aware: each backend WS subscribes ONLY to its own server IDs.
- * - Detail page uses subscribe=<id>; Dashboard uses subscribe=all.
- * - Exponential backoff with cap and max retries (no 1s infinite loop).
- * - document.visibilitychange stop-loss: closes WS on hide, calls onVisibilityResume (1 REST sync) then reconnects.
- * - frontend_ws_timeout_minutes: disconnects at limit and asks user; never silently reconnects if declined.
- * - Optional 1s throttled batchUpdate buffer (Dashboard max 1 render/sec).
- */
-export function useWebSocket({
-  throttleMs = 1000,
-  onBatchFlush,
-  onVisibilityResume,
-  getTimeoutMinutes,
-}) {
-  const connectionState = ref('disconnected'); // 'disconnected' | 'connecting' | 'live' | 'paused'
-  const wsTimedOut = ref(false);
+// The shell owns the timer and pause decision. Routes own only their current
+// subscription and refresh callbacks, including when Dashboard is kept alive.
+export function provideLiveMonitor(getTimeoutMinutes) {
+  const monitor = createLiveMonitor(getTimeoutMinutes);
+  provide(LIVE_MONITOR, monitor);
+  onBeforeUnmount(() => monitor.disconnect());
+  return monitor;
+}
+
+export function useWebSocket(view) {
+  const monitor = inject(LIVE_MONITOR);
+  const disconnect = () => monitor.disconnect(view);
+  onBeforeUnmount(disconnect);
+  return { connect: specs => monitor.connect(view, specs), disconnect };
+}
+
+export function createLiveMonitor(getTimeoutMinutes) {
+  const connectionState = ref('disconnected');
   const timeoutPrompt = ref(false);
   const timeoutMinutesValue = ref(0);
-
-  // Active subscriptions: Array<{ base, subscribeParam, scope, ids }>
+  const hasSubscription = ref(false);
+  const sockets = new Map();
+  let view = null;
   let currentSpecs = [];
-  const sockets = new Map(); // base.index -> { ws, retries, retryTimer, intentionalClose }
-  let sessionTimeoutTimer = null;
+  let paused = false;
+  let hidden = false;
+  let needsSync = false;
+  let refreshController = null;
+  let visibleTimer = null;
+  let sessionTimer = null;
+  let startedAt = null;
+  let elapsedMs = 0;
   let flushTimer = null;
-  let pendingByKey = new Map(); // `${baseIndex}:${serverId}` -> { baseIndex, id, samples: [] }
-  let active = false;
-  let hiddenPaused = false;
-  let visibilityHandler = null;
+  let pendingByKey = new Map();
 
   function scheduleFlush() {
-    if (throttleMs <= 0) {
-      flushPending();
-      return;
-    }
     if (flushTimer !== null) return;
-    flushTimer = window.setTimeout(() => {
+    flushTimer = setTimeout(() => {
       flushTimer = null;
       flushPending();
-    }, throttleMs);
+    }, 1000);
   }
 
   function flushPending() {
     if (pendingByKey.size === 0) return;
     const batch = Array.from(pendingByKey.values());
     pendingByKey = new Map();
-    if (typeof onBatchFlush === 'function') {
-      onBatchFlush(batch);
-    }
+    view?.onBatchFlush(batch);
   }
 
   function enqueueUpdates(baseIndex, rawMsg) {
@@ -95,274 +97,206 @@ export function useWebSocket({
     }
   }
 
-  function clearSessionTimer() {
-    if (sessionTimeoutTimer !== null) {
-      window.clearTimeout(sessionTimeoutTimer);
-      sessionTimeoutTimer = null;
+  function stopTimer() {
+    clearTimeout(sessionTimer);
+    sessionTimer = null;
+    if (startedAt !== null) {
+      elapsedMs += Math.max(0, Date.now() - startedAt);
+      startedAt = null;
     }
-  }
-
-  function armSessionTimer() {
-    clearSessionTimer();
-    const mins = typeof getTimeoutMinutes === 'function' ? Number(getTimeoutMinutes()) : 0;
-    timeoutMinutesValue.value = mins > 0 ? mins : 0;
-    if (!mins || mins <= 0) return;
-
-    sessionTimeoutTimer = window.setTimeout(() => {
-      sessionTimeoutTimer = null;
-      wsTimedOut.value = true;
-      timeoutPrompt.value = true;
-      closeAllSockets(true);
-      connectionState.value = 'paused';
-    }, mins * 60 * 1000);
   }
 
   function updateAggregateState() {
-    if (wsTimedOut.value || hiddenPaused) {
+    if (hidden || paused) {
       connectionState.value = 'paused';
-      return;
-    }
-    if (!active || sockets.size === 0) {
+    } else if ([...sockets.values()].some(entry => entry.ws?.readyState === WebSocket.OPEN)) {
+      connectionState.value = 'live';
+    } else if (sockets.size || refreshController || visibleTimer !== null) {
+      connectionState.value = 'connecting';
+    } else {
+      stopTimer();
       connectionState.value = 'disconnected';
-      return;
     }
-    let anyOpen = false;
-    let anyConnecting = false;
-    for (const entry of sockets.values()) {
-      if (entry.ws?.readyState === WebSocket.OPEN) anyOpen = true;
-      else if (entry.ws?.readyState === WebSocket.CONNECTING || entry.retryTimer !== null) anyConnecting = true;
-    }
-    if (anyOpen) connectionState.value = 'live';
-    else if (anyConnecting) connectionState.value = 'connecting';
-    else connectionState.value = 'disconnected';
   }
 
-  function openSocketForSpec(spec) {
-    if (!active || hiddenPaused || wsTimedOut.value) return;
+  function openSocket(spec, retries = 0) {
+    const key = spec.base.index;
+    if (!view || hidden || paused || sockets.has(key)) return;
 
-    const existing = sockets.get(spec.base.index);
-    const retries = existing ? existing.retries : 0;
-    if (existing?.retryTimer) {
-      window.clearTimeout(existing.retryTimer);
+    const entry = { ws: null, retryTimer: null };
+    sockets.set(key, entry);
+    let openedAt = null;
+
+    function retry() {
+      if (sockets.get(key) !== entry) return;
+      entry.ws = null;
+      // An accept followed immediately by a close must not reset the cap.
+      if (openedAt !== null && Date.now() - openedAt >= STABLE_MS) retries = 0;
+      if (retries >= MAX_RETRIES) {
+        sockets.delete(key);
+      } else {
+        const delay = Math.min(BASE_BACKOFF_MS * 2 ** retries, MAX_BACKOFF_MS);
+        const jitter = Math.floor(Math.random() * 400);
+        entry.retryTimer = setTimeout(() => {
+          sockets.delete(key);
+          openSocket(spec, retries + 1);
+        }, delay + jitter);
+      }
+      updateAggregateState();
     }
 
-    const jwt = getJwtToken();
-    const url = buildWsUrl(spec.base, spec.subscribeParam, jwt);
     let ws;
     try {
-      ws = new WebSocket(url);
+      ws = new WebSocket(buildWsUrl(spec.base, spec.subscribeParam, getJwtToken()));
     } catch {
-      scheduleReconnect(spec, retries);
+      retry();
       return;
     }
-
-    const entry = {
-      ws,
-      retries,
-      retryTimer: null,
-      intentionalClose: false,
-    };
-    sockets.set(spec.base.index, entry);
+    entry.ws = ws;
     updateAggregateState();
 
     ws.onopen = () => {
-      entry.retries = 0;
+      openedAt = Date.now();
       updateAggregateState();
-      // Send subscribe handshake with ONLY this backend's IDs
-      if (spec.scope !== 'all') return;
-      const payload = { type: 'subscribe', scope: 'all', ids: spec.ids };
+      if (spec.scope === 'all') {
+        ws.send(JSON.stringify({ type: 'subscribe', scope: 'all', ids: spec.ids }));
+      }
+    };
+    ws.onmessage = event => {
       try {
-        ws.send(JSON.stringify(payload));
+        enqueueUpdates(key, JSON.parse(event.data));
       } catch {
-        // ignore send errors on immediate close
+        // Ignore non-JSON heartbeat frames.
       }
     };
-
-    ws.onmessage = (event) => {
-      try {
-        const parsed = JSON.parse(event.data);
-        enqueueUpdates(spec.base.index, parsed);
-      } catch {
-        // ignore non-JSON heartbeat/pong frames
-      }
-    };
-
-    ws.onerror = () => {
-      // onclose handles backoff reconnect cleanly
-    };
-
-    ws.onclose = () => {
-      if (entry.intentionalClose || !active || hiddenPaused || wsTimedOut.value) {
-        updateAggregateState();
-        return;
-      }
-      scheduleReconnect(spec, entry.retries);
-    };
+    ws.onclose = retry;
   }
 
-  function scheduleReconnect(spec, currentRetries) {
-    if (!active || hiddenPaused || wsTimedOut.value) return;
-    if (currentRetries >= MAX_RETRIES) {
-      updateAggregateState();
-      return;
-    }
-    const nextRetries = currentRetries + 1;
-    const expDelay = Math.min(BASE_BACKOFF_MS * Math.pow(2, currentRetries), MAX_BACKOFF_MS);
-    const jitter = Math.floor(Math.random() * 400);
-    const entry = sockets.get(spec.base.index) || { ws: null, retries: nextRetries, retryTimer: null, intentionalClose: false };
-    entry.retries = nextRetries;
-    entry.retryTimer = window.setTimeout(() => {
-      entry.retryTimer = null;
-      openSocketForSpec(spec);
-    }, expDelay + jitter);
-    sockets.set(spec.base.index, entry);
-    updateAggregateState();
-  }
-
-  function closeAllSockets(keepPending = false) {
-    if (flushTimer !== null) {
-      window.clearTimeout(flushTimer);
-      flushTimer = null;
-    }
-    if (!keepPending) {
-      pendingByKey = new Map();
-    } else {
-      flushPending();
-    }
-    for (const entry of sockets.values()) {
-      entry.intentionalClose = true;
-      if (entry.retryTimer !== null) {
-        window.clearTimeout(entry.retryTimer);
-        entry.retryTimer = null;
-      }
-      if (entry.ws && (entry.ws.readyState === WebSocket.OPEN || entry.ws.readyState === WebSocket.CONNECTING)) {
-        try {
-          entry.ws.close(1000, 'client_pause');
-        } catch {
-          // ignore
-        }
+  function stopWork() {
+    stopTimer();
+    clearTimeout(visibleTimer);
+    visibleTimer = null;
+    refreshController?.abort();
+    refreshController = null;
+    clearTimeout(flushTimer);
+    flushTimer = null;
+    pendingByKey.clear();
+    for (const { ws, retryTimer } of sockets.values()) {
+      clearTimeout(retryTimer);
+      if (!ws) continue;
+      ws.onopen = ws.onmessage = ws.onclose = null;
+      if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+        ws.close(1000, 'client_pause');
       }
     }
     sockets.clear();
   }
 
-  function attachVisibilityListener() {
-    if (visibilityHandler || typeof document === 'undefined') return;
-    visibilityHandler = async () => {
-      if (!active) return;
-      if (document.visibilityState === 'hidden') {
-        hiddenPaused = true;
-        clearSessionTimer();
-        closeAllSockets(true);
-        connectionState.value = 'paused';
-      } else if (document.visibilityState === 'visible') {
-        hiddenPaused = false;
-        // If paused due to frontend_ws_timeout_minutes, never silently reconnect
-        if (wsTimedOut.value) {
-          connectionState.value = 'paused';
-          return;
-        }
-        // Per AGENTS.md III.6: perform 1 REST sync matching current page, then reconnect WS
-        if (typeof onVisibilityResume === 'function') {
-          try {
-            const refreshedSpecs = await onVisibilityResume();
-            if (Array.isArray(refreshedSpecs)) {
-              currentSpecs = refreshedSpecs;
-            }
-          } catch {
-            // REST error is surfaced by view; still respect active state
-            return;
-          }
-        }
-        if (active && !hiddenPaused && !wsTimedOut.value) {
-          armSessionTimer();
-          for (const spec of currentSpecs) {
-            openSocketForSpec(spec);
-          }
-        }
-      }
-    };
-    document.addEventListener('visibilitychange', visibilityHandler);
+  function pause(showPrompt = false) {
+    paused = true;
+    timeoutPrompt.value = showPrompt;
+    stopWork();
+    // Expiry consumes the full allowance. Only explicit consent starts a new one.
+    if (showPrompt) elapsedMs = 0;
+    updateAggregateState();
   }
 
-  function detachVisibilityListener() {
-    if (visibilityHandler && typeof document !== 'undefined') {
-      document.removeEventListener('visibilitychange', visibilityHandler);
-      visibilityHandler = null;
-    }
+  function setSpecs(specs) {
+    currentSpecs = specs.filter(spec => spec?.ids?.length);
+    hasSubscription.value = currentSpecs.length > 0;
   }
 
-  function connect(specs) {
-    disconnect();
-    currentSpecs = Array.isArray(specs) ? specs.filter((s) => s && s.ids && s.ids.length > 0) : [];
-    if (currentSpecs.length === 0) return;
-
-    active = true;
-    wsTimedOut.value = false;
-    hiddenPaused = typeof document !== 'undefined' && document.visibilityState === 'hidden';
-    attachVisibilityListener();
-
-    if (hiddenPaused) {
-      connectionState.value = 'paused';
+  async function start() {
+    if (!view || hidden || paused || refreshController || sockets.size) return;
+    const minutes = getTimeoutMinutes();
+    timeoutMinutesValue.value = minutes;
+    const remaining = minutes * 60000 - elapsedMs;
+    if (minutes > 0 && remaining <= 0) {
+      pause(true);
       return;
     }
 
-    armSessionTimer();
-    for (const spec of currentSpecs) {
-      openSocketForSpec(spec);
-    }
-  }
-
-  function disconnect() {
-    active = false;
-    hiddenPaused = false;
-    clearSessionTimer();
-    closeAllSockets(false);
-    detachVisibilityListener();
-    connectionState.value = 'disconnected';
-  }
-
-  async function resumeAfterTimeout() {
-    timeoutPrompt.value = false;
-    wsTimedOut.value = false;
-    if (!active || hiddenPaused) return;
-    if (typeof onVisibilityResume === 'function') {
+    // Only visibility recovery needs a REST snapshot. A manual pause/resume
+    // in the same visible tab reuses the data and the existing subscription.
+    if (needsSync) {
+      const controller = new AbortController();
+      refreshController = controller;
+      updateAggregateState();
       try {
-        const refreshedSpecs = await onVisibilityResume();
-        if (Array.isArray(refreshedSpecs)) {
-          currentSpecs = refreshedSpecs;
-        }
+        const refreshed = await view.onVisibilityResume(controller.signal);
+        if (controller.signal.aborted) return;
+        setSpecs(refreshed);
+        needsSync = false;
       } catch {
+        // The route exposes the error and its manual retry button.
         return;
+      } finally {
+        if (refreshController === controller) {
+          refreshController = null;
+          updateAggregateState();
+        }
       }
     }
-    if (!active || hiddenPaused || wsTimedOut.value) return;
-    armSessionTimer();
-    for (const spec of currentSpecs) {
-      openSocketForSpec(spec);
+    if (!currentSpecs.length) return;
+    startedAt = Date.now();
+    if (minutes > 0) sessionTimer = setTimeout(() => pause(true), remaining);
+    for (const spec of currentSpecs) openSocket(spec);
+  }
+
+  function onVisibilityChange() {
+    const nowHidden = document.visibilityState === 'hidden';
+    if (nowHidden === hidden) return;
+    hidden = nowHidden;
+    if (hidden) {
+      needsSync = true;
+      stopWork();
+    } else if (!paused) {
+      // Rapid tab switches collapse to one snapshot when the user returns.
+      visibleTimer = setTimeout(() => {
+        visibleTimer = null;
+        start();
+      }, VISIBLE_SETTLE_MS);
     }
+    updateAggregateState();
   }
 
-  function stayPausedAfterTimeout() {
-    timeoutPrompt.value = false;
-    wsTimedOut.value = true;
-    clearSessionTimer();
-    closeAllSockets(true);
-    connectionState.value = 'paused';
-  }
-
-  onBeforeUnmount(() => {
+  function connect(nextView, specs) {
     disconnect();
-  });
+    setSpecs(specs);
+    if (!hasSubscription.value) return;
+    view = nextView;
+    hidden = document.visibilityState === 'hidden';
+    needsSync = hidden;
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    updateAggregateState();
+    start();
+  }
+
+  function disconnect(owner) {
+    // Cleanup from an old route must never close a newer subscription.
+    if (owner && owner !== view) return;
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    stopWork();
+    view = null;
+    hidden = false;
+    setSpecs([]);
+    updateAggregateState();
+  }
+
+  function resume() {
+    if (!paused && connectionState.value !== 'disconnected') return;
+    paused = false;
+    timeoutPrompt.value = false;
+    start();
+  }
+
+  function toggle() {
+    if (paused || connectionState.value === 'disconnected') resume();
+    else pause();
+  }
 
   return {
-    connectionState,
-    wsTimedOut,
-    timeoutPrompt,
-    timeoutMinutesValue,
-    connect,
-    disconnect,
-    resumeAfterTimeout,
-    stayPausedAfterTimeout,
+    connectionState, hasSubscription, timeoutPrompt, timeoutMinutesValue,
+    connect, disconnect, toggle, resume, stayPaused: () => pause(),
   };
 }

@@ -1,4 +1,5 @@
 @import './characters.css';
+@import './wall.css';
 @import './dashboard.css';
 @import './detail.css';
 @import './settings.css';
@@ -38,7 +39,11 @@
   --disk: var(--third);
   --swap: var(--swap-ink, var(--online));
   --display: Anton, Impact, sans-serif;
-  --page: min(1240px, 90%);
+  --edge: clamp(24px, 3vw, 70px);
+  --canvas: min(100% - 2 * var(--edge), 1990px);
+  --page: min(67%, 1350px);
+  --panel: color-mix(in srgb, var(--card) 93%, transparent);
+  --tint: color-mix(in srgb, var(--p5-accent) 13%, transparent);
   color-scheme: dark;
 }
 html[data-theme="light"] {
@@ -84,27 +89,17 @@ svg { flex: none; }
   position: relative; min-height: 100svh;
   isolation: isolate;
 }
-/* Low-contrast printed stock behind the data. Leave configured photos visible. */
-.p5-app-shell::after {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  color: var(--accent-ink); opacity: .055;
-  background: var(--print); background-size: var(--print-size);
-}
-html[data-theme="light"] .p5-app-shell::after { opacity: .065; }
-html[data-bg-source="backend"] .p5-app-shell::after { opacity: .025; }
 .p5-emblem { width: 1em; height: 1em; overflow: visible; display: block; }
 .p5-brand-symbol {
   width: 49px; height: 36px; flex: none; display: grid; place-items: center;
   color: var(--p5-accent); transform: rotate(-7deg);
 }
 .p5-brand-symbol .p5-emblem { width: 36px; height: 36px; }
-html[data-bg-source="backend"] .p5-app-shell::before {
-  content: ""; position: fixed; z-index: -1; inset: 0;
-  background: var(--p5-bg-image) center / cover no-repeat;
-  opacity: .2;
+.p5-wrap, .p5-main:not(.p5-dashboard) {
+  width: var(--page); margin-left: auto; margin-right: calc((100% - var(--canvas)) / 2);
 }
-.p5-wrap, .p5-detail-page, .p5-main:not(.p5-dashboard) { width: var(--page); margin-inline: auto; }
-.p5-main { flex: 1; }
+.p5-main { flex: 1; min-width: 0; }
+.p5-dashboard > .p5-wrap, .p5-detail-page { container: page / inline-size; }
 .p5-art { display: block; width: 100%; height: 100%; overflow: hidden; }
 .p5-dot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .p5-icon-wrap { display: inline-flex; align-items: center; justify-content: center; flex: none; }
@@ -116,20 +111,22 @@ html[data-bg-source="backend"] .p5-app-shell::before {
 .p5-header {
   position: sticky; top: 0; z-index: 20;
   color: #fff;
-  background: linear-gradient(110deg, var(--stage-edge), transparent min(420px,52%)),
-    color-mix(in srgb, var(--stage) 96%, transparent);
-  border-bottom: 2px solid var(--p5-accent);
-  box-shadow: 0 1px 0 #ffffff1c;
-  backdrop-filter: blur(18px);
+  background: color-mix(in srgb, var(--stage) 82%, transparent);
+  border-bottom: 1px solid #ffffff26;
+  backdrop-filter: blur(14px);
 }
 .p5-header-inner, .p5-brand, .p5-header-actions, .p5-nav-admin, .p5-ws-badge, .p5-nav-btn {
   display: flex; align-items: center;
 }
-.p5-header-inner { min-height: 67px; justify-content: space-between; gap: 18px; }
+.p5-header-inner { width: var(--canvas); min-height: 64px; justify-content: space-between; gap: 18px; }
 .p5-brand { gap: 12px; min-width: 0; }
 .p5-brand h1 { font-size: 21px; font-weight: 900; letter-spacing: -.035em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .p5-header-actions { gap: 4px; flex: none; }
-.p5-ws-badge { color: #eee; font-size: 12px; font-weight: 600; gap: 10px; margin-right: 10px; padding-right: 21px; border-right: 1px solid #fff3; }
+.p5-ws-badge { color: #eee; font-size: 12px; font-weight: 600; gap: 8px; height: 36px; margin-right: 8px; padding: 0 15px 0 8px; border-right: 1px solid #fff3; }
+.p5-ws-badge:enabled:hover { background: #ffffff1a; }
+.p5-ws-badge:disabled { cursor: default; }
+.p5-ws-badge svg { opacity: .85; }
+.p5-ws-badge:disabled svg { visibility: hidden; }
 .p5-ws-badge .p5-dot { color: #98989f; box-shadow: 0 0 0 4px #ffffff14; }
 .p5-ws-badge.is-live .p5-dot { color: #43edad; box-shadow: 0 0 0 4px #43edad1c, 0 0 12px #43edad66; }
 .p5-ws-badge:is(.is-paused, .is-connecting) .p5-dot { color: #ffbf4b; }
@@ -152,7 +149,8 @@ html[data-bg-source="backend"] .p5-app-shell::before {
 .p5-btn-ghost:hover, .p5-icon-btn:hover { background: var(--subtle); }
 
 .p5-footer { padding-block: 24px; display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; font-weight: 600; }
-.p5-footer a:hover { color: var(--accent-ink); }
+.p5-footer a { color: #fff; background: #0a0a10ce; padding: 5px 10px; border-radius: 4px; }
+.p5-footer a:hover { text-decoration: underline; }
 .p5-footer button, .p5-icon-btn { width: 33px; height: 33px; display: grid; place-items: center; border-radius: 50%; }
 .p5-footer button { border: 1px solid var(--line); background: var(--card); color: var(--accent-ink); }
 .p5-footer button:hover { background: var(--p5-accent); color: var(--on-accent); }
@@ -169,24 +167,24 @@ html[data-bg-source="backend"] .p5-app-shell::before {
 .p5-loading-box span { font-size: 13px; color: var(--muted); }
 @keyframes p5-pulse { from { opacity: .4; } to { opacity: 1; } }
 
-@media (max-width: 1100px) { :root { --page: 94%; } }
+@media (max-width: 960px) { :root { --page: var(--canvas); } }
 @media (max-width: 740px) {
-  :root { --page: calc(100% - 32px); --gutter: 16px; --pad: 16px; }
+  :root { --edge: 16px; --gutter: 16px; --pad: 16px; }
   .p5-header-inner { min-height: 56px; gap: 7px; }
   .p5-brand { gap: 7px; }
   .p5-brand h1 { font-size: clamp(13px,3.65vw,16px); }
   .p5-brand-symbol, .p5-brand-symbol img { width: 32px; height: auto; }
   .p5-brand-symbol .p5-emblem { width: 27px; height: 27px; }
   .p5-header-actions { gap: 0; }
-  .p5-ws-badge { border: 0; margin-right: 8px; padding: 0; }
+  .p5-ws-badge { width: 34px; justify-content: center; gap: 4px; border: 0; margin: 0; padding: 0; }
   .p5-ws-badge span, .p5-nav-admin span, .p5-nav-admin svg:last-child { display: none; }
   .p5-nav-admin svg:first-child { display: block; }
   .p5-nav-admin, .p5-nav-btn { width: clamp(34px,9.4vw,40px); height: 38px; padding: 0; }
   .p5-nav-admin { margin-left: 4px; }
   .p5-nav-btn svg { width: 17px; height: 17px; }
 }
-@media (max-width: 380px) {
-  :root { --page: calc(100% - 24px); }
+@media (max-width: 420px) {
+  :root { --edge: 12px; }
   .p5-brand h1 {
     white-space: normal; line-height: 1.15; overflow-wrap: anywhere;
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;

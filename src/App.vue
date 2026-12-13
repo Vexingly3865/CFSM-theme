@@ -1,9 +1,14 @@
 <template>
   <div class="p5-app-shell">
+    <PageBackdrop v-if="configLoaded" />
     <P5Header
-      :ws-state="activeWsState"
+      :ws-state="connectionState"
+      :can-toggle="hasSubscription"
+      @toggle-live="toggle"
       @open-theme-drawer="drawerOpen = true"
     />
+
+    <CharacterSwitcher v-if="configLoaded" />
 
     <!-- Booting /api/config -->
     <main v-if="!configLoaded && !configError" class="p5-main">
@@ -28,11 +33,13 @@
     <!-- Main Router View (mounted only after /api/config loaded once) -->
     <RouterView v-else v-slot="{ Component }">
       <KeepAlive include="Dashboard">
-        <component :is="Component" @ws-state="activeWsState = $event" />
+        <component :is="Component" />
       </KeepAlive>
     </RouterView>
 
     <P5Footer />
+    <WsTimeoutModal :visible="timeoutPrompt" :minutes="timeoutMinutesValue"
+      @continue="resume" @stay-paused="stayPaused" />
 
     <!-- Theme Options Drawer (POST /api/theme_options) -->
     <ThemeOptionsDrawer v-if="sysConfig.authorization && drawerOpen" :suspended="turnstileVisible" @close="drawerOpen = false" />
@@ -49,7 +56,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted, provide } from 'vue';
+import { ref, onMounted, onBeforeUnmount, provide } from 'vue';
+import PageBackdrop from './components/PageBackdrop.vue';
+import CharacterSwitcher from './components/CharacterSwitcher.vue';
+import WsTimeoutModal from './components/WsTimeoutModal.vue';
+import { provideLiveMonitor } from './composables/useWebSocket.js';
 import P5Header from './components/P5Header.vue';
 import P5Footer from './components/P5Footer.vue';
 import P5LoadingState from './components/P5LoadingState.vue';
@@ -64,7 +75,8 @@ const { sysConfig, configLoaded, configError, ensureConfigLoaded } = useConfig()
 const { initThemeFromConfig } = useTheme();
 const { initLanguageFromConfig, t } = useI18n();
 
-const activeWsState = ref('disconnected');
+const { connectionState, hasSubscription, timeoutPrompt, timeoutMinutesValue, toggle, resume, stayPaused } =
+  provideLiveMonitor(() => sysConfig.frontend_ws_timeout_minutes);
 const drawerOpen = ref(false);
 const turnstileVisible = ref(false);
 provide('turnstileVisible', turnstileVisible);
@@ -113,7 +125,15 @@ async function bootApp() {
   }
 }
 
-onMounted(() => {
+// Tabs opened in the background need no CFSM calls until first viewed.
+function bootWhenVisible() {
+  if (document.visibilityState === 'hidden') return;
+  document.removeEventListener('visibilitychange', bootWhenVisible);
   bootApp();
+}
+onMounted(() => {
+  document.addEventListener('visibilitychange', bootWhenVisible);
+  bootWhenVisible();
 });
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', bootWhenVisible));
 </script>
