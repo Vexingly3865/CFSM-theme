@@ -1,7 +1,7 @@
 <template>
-  <RouterLink class="p5-server-card" :class="[{ 'is-offline': !view.online, 'with-art': showCharacterArt }, 'is-' + layoutMode]" :to="detail">
+  <RouterLink class="p5-server-card" :class="[{ 'is-offline': !view.online }, 'is-' + layoutMode]" :to="detail">
     <div class="p5-identity">
-      <div v-if="showCharacterArt" class="p5-card-cover" aria-hidden="true">
+      <div class="p5-card-cover" aria-hidden="true">
         <CharacterArt :character="character" />
       </div>
       <div class="p5-identity-text">
@@ -22,7 +22,7 @@
           <span v-if="view.osName" :title="view.osName">{{ view.osLabel }}</span>
           <span v-if="view.cpuCores">{{ view.cpuCores }}{{ t('cores') }}</span>
           <span v-if="view.ramTotal > 0">{{ formatMB(view.ramTotal) }}</span>
-          <span v-if="showGpuBadges && view.gpus.length" :title="view.gpus.map(g => g.name).join(', ')">GPU ×{{ view.gpus.length }}</span>
+          <span v-if="view.gpus.length" :title="view.gpus.map(g => g.name).join(', ')">GPU ×{{ view.gpus.length }}</span>
         </div>
       </div>
     </div>
@@ -47,8 +47,8 @@
         <span>{{ t('load') }} {{ view.load1 !== null ? view.load1.toFixed(2) : '–' }}</span>
       </div>
     </div>
-    <SparklineMini v-if="canRenderSparkline" :ping-window="view.pingWindow" :loss-window="view.lossWindow"
-      :sys-config="sysConfig" :lang="lang" />
+    <SparklineMini v-if="view.showProbes" :ping-window="view.pingWindow" :loss-window="view.lossWindow"
+      :sys-config="view.probeConfig" :live="view.probes" />
     <div class="p5-card-meta" v-if="view.ipv4 || view.ipv6 || view.swapTotal || view.region">
       <span v-if="view.region"><MapPin />{{ view.region }}</span>
       <span v-if="view.ipv4">IPv4</span><span v-if="view.ipv6">IPv6</span>
@@ -73,11 +73,7 @@ import { formatBytes, formatMB, formatPercent, formatPrice, formatSpeed, formatU
 const props = defineProps({
   view: { type: Object, required: true },
   character: { type: Object, required: true },
-  sysConfig: { type: Object, required: true },
   layoutMode: { type: String, default: 'grid' },
-  showSparklines: Boolean,
-  showGpuBadges: Boolean,
-  showCharacterArt: Boolean,
 });
 const { lang, t } = useI18n();
 const detail = computed(() => {
@@ -95,6 +91,4 @@ const gauges = computed(() => {
     { key: 'disk', value: v.diskPercent, icon: HardDrive, hint: formatMB(v.diskUsed) + ' / ' + formatMB(v.diskTotal) },
   ];
 });
-const canRenderSparkline = computed(() => props.showSparklines && props.view.showProbes &&
-  (props.view.pingWindow.length > 0 || props.view.lossWindow.length > 0));
 </script>

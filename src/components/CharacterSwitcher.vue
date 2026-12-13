@@ -28,7 +28,7 @@
           <X :size="18" />
         </button>
       </header>
-      <CharacterGrid :selected="customCover ? '' : activeCharacter.id" @select="choose" />
+      <CharacterGrid :selected="activeCharacter.id" @select="choose" />
       <p id="p5-picker-hint" class="p5-field-hint">{{ t('hero.preview') }}</p>
       <button v-if="hasTemporaryCharacter" type="button" class="p5-restore-character" @click="choose(null)">
         <RotateCcw :size="15" /> {{ t('hero.restore') }} · {{ defaultName }}
@@ -45,15 +45,13 @@ import { useI18n } from '../composables/useI18n.js';
 import { useTheme } from '../composables/useTheme.js';
 import { getCharacterById, P5_CHARACTER_LIST } from '../utils/p5Assets.js';
 
-const props = defineProps({ customCover: Boolean });
 const { t, lang } = useI18n();
-const { activeCharacter, hasTemporaryCharacter, setTemporaryCharacter, themeOptions } = useTheme();
+const { activeCharacter, hasTemporaryCharacter, setTemporaryCharacter, savedCharacter } = useTheme();
 const picker = ref(null);
 const picking = ref(false);
-const code = computed(() => props.customCover ? 'CUSTOM' : activeCharacter.value.codename);
-const name = computed(() => props.customCover ? t('hero.custom') : t('thieves.' + activeCharacter.value.id));
-const defaultName = computed(() => themeOptions.useCustomHeroArt && themeOptions.customHeroArtUrl
-  ? t('hero.custom') : getCharacterById(themeOptions.heroCharacter).codename);
+const code = computed(() => activeCharacter.value.codename);
+const name = computed(() => t('thieves.' + activeCharacter.value.id));
+const defaultName = computed(() => getCharacterById(savedCharacter.value).codename);
 
 function cycle(step) {
   const count = P5_CHARACTER_LIST.length;

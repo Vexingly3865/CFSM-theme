@@ -1,65 +1,43 @@
-import { ref, reactive, computed, readonly } from 'vue';
+import { ref, computed, readonly, shallowRef } from 'vue';
 import { saveThemeOptions } from '../utils/api.js';
-import { P5_BACKGROUNDS, getCharacterById, sanitizeImageUrl } from '../utils/p5Assets.js';
+import { getPrimaryApiBase } from '../utils/config.js';
+import { getCharacterById } from '../utils/p5Assets.js';
+import metaverse from '../assets/p5/bg-metaverse.svg';
 
-export const DEFAULT_THEME_OPTIONS = {
-  layoutMode: 'grid', // 'grid' | 'compact'
-  accentColor: 'crimson', // 'crimson' | 'royal' | 'velvet' | 'cyber'
-  cardDensity: 'normal', // 'normal' | 'dense'
-  p5Background: 'metaverse', // 'metaverse' | 'velvet' | 'calling' | 'none'
-  heroCharacter: 'joker',
-  showCharacterArt: true,
-  useCustomHeroArt: true,
-  customHeroArtUrl: '',
-  showHalftone: true,
-  showSparklines: true,
-  showGpuBadges: true,
-};
+// The Worker replaces the whole object. Both editors must merge into the
+// latest successful snapshot, including options belonging to other themes.
+const storedOptions = shallowRef({});
+let pendingSave = Promise.resolve();
+const assetKeys = ['costPremiums', 'costIgnoredNodes', 'p5AssetRates', 'p5AssetRateDate',
+  'renewalReminderDays', 'showCostSummary', 'showAssetOverview', 'showAssetRating'];
+let adminChannel;
 
-const ACCENT_PALETTES = {
-  crimson: {
-    primary: '#E60012',
-    primaryStrong: '#FF172B',
-    primaryDark: '#99000C',
-    secondary: '#FFE600',
-    glow: 'rgba(230, 0, 18, 0.35)',
-  },
-  royal: {
-    primary: '#D99B00',
-    primaryStrong: '#FFB800',
-    primaryDark: '#8F6200',
-    secondary: '#E60012',
-    glow: 'rgba(217, 155, 0, 0.35)',
-  },
-  velvet: {
-    primary: '#2563EB',
-    primaryStrong: '#3B82F6',
-    primaryDark: '#1E3A8A',
-    secondary: '#FFE600',
-    glow: 'rgba(37, 99, 235, 0.35)',
-  },
-  cyber: {
-    primary: '#00A8CC',
-    primaryStrong: '#00E5FF',
-    primaryDark: '#006B84',
-    secondary: '#A3E635',
-    glow: 'rgba(0, 229, 255, 0.3)',
-  },
-};
+function pickOptions(options, keys) {
+  return Object.fromEntries(keys.filter(key => Object.hasOwn(options, key)).map(key => [key, options[key]]));
+}
 
-const themeOptions = reactive({ ...DEFAULT_THEME_OPTIONS });
-// The Worker replaces the entire theme_options object on save. Keep other
-// themes' keys out of our editable draft, but include them in the next write.
-let storedOptions = {};
-// Keep the tab's preview out of the saved options and the admin settings draft.
+// The API replaces the whole settings object. Keep open same-origin editor
+// tabs in sync without additional config reads or persistent browser copies.
+function syncAdminTabs(config) {
+  adminChannel?.close();
+  adminChannel = null;
+  if (!config.authorization || typeof window === 'undefined' ||
+      !window.BroadcastChannel || window.location.protocol === 'file:') return;
+  adminChannel = new window.BroadcastChannel('p5-settings:' + getPrimaryApiBase().origin);
+  adminChannel.onmessage = ({ data }) => {
+    if (!data || typeof data !== 'object') return;
+    const patch = pickOptions(data, [...assetKeys, 'heroCharacter']);
+    storedOptions.value = { ...storedOptions.value, ...patch };
+    if (patch.heroCharacter) savedCharacter.value = getCharacterById(patch.heroCharacter).id;
+  };
+}
+const savedCharacter = ref('joker');
 const temporaryCharacterId = ref(null);
 const hasTemporaryCharacter = computed(() => temporaryCharacterId.value !== null);
-const activeCharacter = computed(() => getCharacterById(temporaryCharacterId.value ?? themeOptions.heroCharacter));
-const savedCustomCover = computed(() => themeOptions.useCustomHeroArt ? themeOptions.customHeroArtUrl : '');
-const activeCustomCover = computed(() => hasTemporaryCharacter.value ? '' : savedCustomCover.value);
+const activeCharacter = computed(() => getCharacterById(temporaryCharacterId.value ?? savedCharacter.value));
 
 function setTemporaryCharacter(id) {
-  if (id == null || (id === themeOptions.heroCharacter && !savedCustomCover.value)) {
+  if (id == null || id === savedCharacter.value) {
     temporaryCharacterId.value = null;
   } else if (getCharacterById(id).id === id) {
     temporaryCharacterId.value = id;
@@ -98,63 +76,13 @@ const resolvedMode = computed(() => {
   return systemPrefersDark.value ? 'dark' : 'light';
 });
 
-/**
- * Strictly obeys AGENTS.md:
- * Backend /api/config background_image ALWAYS takes precedence over built-in P5 background.
- * Only when backend background_image is not set does the built-in P5 artwork serve as background.
- */
-const effectiveBackgroundUrl = computed(() => {
-  if (backendBackgroundImage.value) {
-    return backendBackgroundImage.value;
-  }
-  const preset = P5_BACKGROUNDS[themeOptions.p5Background] || P5_BACKGROUNDS.metaverse;
-  return preset.url || '';
-});
-
 export function applyDomTheme() {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.setAttribute('data-theme', resolvedMode.value);
-  root.setAttribute('data-halftone', themeOptions.showHalftone ? 'on' : 'off');
-  root.setAttribute('data-density', themeOptions.cardDensity || 'normal');
-
-  const palette = ACCENT_PALETTES[themeOptions.accentColor] || ACCENT_PALETTES.crimson;
-  root.style.setProperty('--p5-accent', palette.primary);
-  root.style.setProperty('--p5-accent-bright', palette.primaryStrong);
-  root.style.setProperty('--p5-accent-dark', palette.primaryDark);
-  root.style.setProperty('--p5-secondary', palette.secondary);
-  root.style.setProperty('--p5-accent-glow', palette.glow);
-
-  const bgUrl = effectiveBackgroundUrl.value;
-  if (bgUrl) {
-    const safeUrl = bgUrl.replace(/"/g, '%22');
-    root.style.setProperty('--p5-bg-image', `url("${safeUrl}")`);
-    root.setAttribute('data-has-bg', 'true');
-    root.setAttribute('data-bg-source', backendBackgroundImage.value ? 'backend' : 'p5-builtin');
-  } else {
-    root.style.removeProperty('--p5-bg-image');
-    root.setAttribute('data-has-bg', 'false');
-    root.setAttribute('data-bg-source', 'none');
-  }
-}
-
-function normalizeThemeOptions(raw) {
-  const opts = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
-  const defaults = DEFAULT_THEME_OPTIONS;
-  return {
-    layoutMode: opts.layoutMode === 'compact' ? 'compact' : defaults.layoutMode,
-    accentColor: Object.hasOwn(ACCENT_PALETTES, opts.accentColor) ? opts.accentColor : defaults.accentColor,
-    cardDensity: opts.cardDensity === 'dense' ? 'dense' : defaults.cardDensity,
-    p5Background: Object.hasOwn(P5_BACKGROUNDS, opts.p5Background) ? opts.p5Background : defaults.p5Background,
-    heroCharacter: getCharacterById(opts.heroCharacter).id,
-    showCharacterArt: typeof opts.showCharacterArt === 'boolean' ? opts.showCharacterArt : defaults.showCharacterArt,
-    customHeroArtUrl: sanitizeImageUrl(opts.customHeroArtUrl),
-    // Preserve existing custom covers until the administrator selects an inbuilt portrait.
-    useCustomHeroArt: opts.useCustomHeroArt !== false,
-    showHalftone: typeof opts.showHalftone === 'boolean' ? opts.showHalftone : defaults.showHalftone,
-    showSparklines: typeof opts.showSparklines === 'boolean' ? opts.showSparklines : defaults.showSparklines,
-    showGpuBadges: typeof opts.showGpuBadges === 'boolean' ? opts.showGpuBadges : defaults.showGpuBadges,
-  };
+  const bg = backendBackgroundImage.value || metaverse;
+  root.style.setProperty('--p5-bg-image', `url("${bg.replace(/"/g, '%22')}")`);
+  root.setAttribute('data-bg-source', backendBackgroundImage.value ? 'backend' : 'p5-builtin');
 }
 
 export function initThemeFromConfig(sysConfig) {
@@ -170,8 +98,9 @@ export function initThemeFromConfig(sysConfig) {
   backendBackgroundImage.value = sysConfig.background_image || '';
 
   const options = sysConfig.theme_options;
-  storedOptions = options && typeof options === 'object' && !Array.isArray(options) ? { ...options } : {};
-  Object.assign(themeOptions, normalizeThemeOptions(storedOptions));
+  storedOptions.value = options && typeof options === 'object' && !Array.isArray(options) ? { ...options } : {};
+  syncAdminTabs(sysConfig);
+  savedCharacter.value = getCharacterById(storedOptions.value.heroCharacter).id;
   temporaryCharacterId.value = null;
   applyDomTheme();
 }
@@ -187,39 +116,43 @@ export function toggleColorScheme() {
   setColorSchemeMode(resolvedMode.value === 'dark' ? 'light' : 'dark');
 }
 
-// Changing the list layout leaves the cover and server portraits intact.
-function setLayoutMode(mode) {
-  if (mode === 'grid' || mode === 'compact') themeOptions.layoutMode = mode;
+function savePatch(patch) {
+  const operation = pendingSave.then(async () => {
+    const payload = { ...storedOptions.value, ...patch };
+    const result = await saveThemeOptions(payload);
+    if (result?.success !== true) throw new Error(result?.message || 'Theme settings were not saved');
+    storedOptions.value = { ...payload, ...result.theme_options };
+    // Vue can wrap draft entries in proxies. Post only plain saved fields.
+    const changed = pickOptions(storedOptions.value, Object.keys(patch));
+    adminChannel?.postMessage(JSON.parse(JSON.stringify(changed)));
+  });
+  pendingSave = operation.catch(() => {});
+  return operation;
 }
 
-export async function persistThemeOptions(nextOptions) {
-  const payload = { ...storedOptions, ...normalizeThemeOptions(nextOptions) };
-  const result = await saveThemeOptions(payload);
-  if (result?.success !== true) throw new Error(result?.message || 'Theme settings were not saved');
-  storedOptions = result.theme_options ?? payload;
-  const saved = normalizeThemeOptions(storedOptions);
-  Object.assign(themeOptions, saved);
+export function persistAssetOptions(patch) {
+  return savePatch(pickOptions(patch, assetKeys));
+}
+
+export async function persistThemeOptions(id) {
+  if (getCharacterById(id).id !== id) throw new Error('Invalid cover character');
+  await savePatch({ heroCharacter: id });
+  savedCharacter.value = getCharacterById(storedOptions.value.heroCharacter).id;
   temporaryCharacterId.value = null;
-  applyDomTheme();
-  return saved;
 }
 
 export function useTheme() {
   return {
-    themeOptions: readonly(themeOptions),
+    savedCharacter: readonly(savedCharacter),
+    storedOptions: readonly(storedOptions),
+    persistAssetOptions,
     activeCharacter,
-    activeCustomCover,
     hasTemporaryCharacter,
     setTemporaryCharacter,
-    colorSchemePreference,
     resolvedMode,
-    backgroundImage: backendBackgroundImage,
-    effectiveBackgroundUrl,
+    backgroundImage: readonly(backendBackgroundImage),
     initThemeFromConfig,
-    setColorSchemeMode,
     toggleColorScheme,
-    setLayoutMode,
     persistThemeOptions,
-    applyDomTheme,
   };
 }

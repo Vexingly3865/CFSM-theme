@@ -35,7 +35,7 @@
     <P5Footer />
 
     <!-- Theme Options Drawer (POST /api/theme_options) -->
-    <ThemeOptionsDrawer v-if="sysConfig.authorization" :open="drawerOpen" @close="drawerOpen = false" />
+    <ThemeOptionsDrawer v-if="sysConfig.authorization && drawerOpen" :suspended="turnstileVisible" @close="drawerOpen = false" />
 
     <!-- Turnstile Gate (rendered ONLY when sysConfig.turnstile_enabled === true and requested by http.js) -->
     <TurnstileGate
@@ -49,7 +49,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, provide } from 'vue';
 import P5Header from './components/P5Header.vue';
 import P5Footer from './components/P5Footer.vue';
 import P5LoadingState from './components/P5LoadingState.vue';
@@ -67,6 +67,7 @@ const { initLanguageFromConfig, t } = useI18n();
 const activeWsState = ref('disconnected');
 const drawerOpen = ref(false);
 const turnstileVisible = ref(false);
+provide('turnstileVisible', turnstileVisible);
 
 let turnstileResolve = null;
 let turnstileReject = null;

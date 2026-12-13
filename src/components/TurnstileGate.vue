@@ -2,7 +2,7 @@
   <div v-if="visible" class="p5-modal-backdrop" role="dialog" aria-modal="true">
     <div class="p5-calling-card p5-turnstile-modal">
       <div class="p5-calling-cutin" aria-hidden="true">
-        <CharacterArt v-if="themeOptions.showCharacterArt" :character="P5_CHARACTERS.joker" />
+        <CharacterArt :character="P5_CHARACTERS.joker" />
         <img :src="phantomEmblem" alt="" class="p5-calling-crest" />
       </div>
       <div class="p5-calling-ribbon">SECURITY PROTOCOL</div>
@@ -46,7 +46,7 @@ const props = defineProps({
 const emit = defineEmits(['verified', 'error']);
 
 const { t } = useI18n();
-const { resolvedMode, themeOptions } = useTheme();
+const { resolvedMode } = useTheme();
 
 const containerEl = ref(null);
 const loadingScript = ref(false);

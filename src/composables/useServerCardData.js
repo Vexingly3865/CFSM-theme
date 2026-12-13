@@ -1,5 +1,4 @@
 import {
-  classifyProbeValue,
   isServerOnline,
   normalizeTimestampMs,
   parseBoolFlag,
@@ -9,6 +8,29 @@ import {
 } from '../utils/format.js';
 
 const MAX_SPARKLINE_POINTS = 40;
+
+// A REST window covers a fixed time span. Frequent WS measurements in one
+// bucket must not push the entire history off the chart in a few seconds.
+function updateWindow(points, point, config) {
+  const last = points.at(-1);
+  const start = normalizeTimestampMs(last?.ts ?? last?.timestamp);
+  const count = Number(config?.points);
+  const interval = Math.round(Number(config?.hours) * 3600000 / count);
+  if (!start || !Number.isInteger(count) || count < 1 || !Number.isFinite(interval) || interval < 1) {
+    return [...points.slice(1 - MAX_SPARKLINE_POINTS), point];
+  }
+  const shift = Math.floor((point.ts - start) / interval);
+  if (shift < 0) return points;
+  if (!shift) return [...points.slice(0, -1), { ...last, ...point, ts: start }];
+
+  // Keep the window supplied by the backend. A reporting gap stays blank.
+  const size = Math.min(points.length, count);
+  const kept = points.slice(points.length - size + Math.min(shift, size));
+  const end = start + shift * interval;
+  for (let i = size - kept.length - 1; i > 0; i--) kept.push({ ts: end - i * interval });
+  kept.push({ ...point, ts: end });
+  return kept;
+}
 
 const PING_FIELDS = [
   'ping_ct',
@@ -129,6 +151,12 @@ export function normalizeServerRecord(raw, baseIndex = 0) {
     merged._gpuList = [];
   }
 
+  // Preserve stable references between CPU-only samples.
+  merged._probes = {};
+  for (const key of [...PING_FIELDS, ...LOSS_FIELDS]) {
+    if (merged[key] !== undefined) merged._probes[key] = merged[key];
+  }
+
   // Keep original ping / loss window arrays from /api/servers as-is
   if (!Array.isArray(merged.ping)) {
     merged.ping = Array.isArray(status.ping) ? status.ping : [];
@@ -172,14 +200,8 @@ export function mergeIncrementalSample(target, rawSample) {
       next._gpuList = parseGpuInfo(val);
       continue;
     }
-    if (key === 'ping' && Array.isArray(val)) {
-      next.ping = val;
-      continue;
-    }
-    if (key === 'loss' && Array.isArray(val)) {
-      next.loss = val;
-      continue;
-    }
+    // Window arrays and visibility flags belong to the REST snapshot.
+    if (key === 'ping' || key === 'loss' || key === 'sysConfig' || key.startsWith('_')) continue;
     next[key] = val;
   }
 
@@ -188,38 +210,21 @@ export function mergeIncrementalSample(target, rawSample) {
     next.last_updated_ms = timestampMs;
   }
 
-  // If report-level sample carries scalar ping_ct/cu/cm/bgp and card already tracks a rolling window,
-  // append a new point to the in-memory sparkline window without calling REST history.
-  const hasScalarPing = PING_FIELDS.some((f) => f in metrics && metrics[f] !== undefined);
-  if (hasScalarPing && Array.isArray(next.ping) && next.ping.length > 0) {
-    const point = { timestamp: timestampMs };
-    for (const f of PING_FIELDS) {
-      if (f in metrics && metrics[f] !== undefined) {
-        const shortKey = f.replace(/^ping_/, '');
-        point[shortKey] = metrics[f];
-        point[f] = metrics[f];
-      }
+  // Only extend windows already supplied by /api/servers. A scalar sample
+  // never creates a miniature history for an empty or disabled window.
+  for (const mode of ['ping', 'loss']) {
+    const fields = mode === 'ping' ? PING_FIELDS : LOSS_FIELDS;
+    const keys = fields.filter(key => metrics[key] !== undefined);
+    if (!keys.length) continue;
+    const point = { ts: timestampMs };
+    if (next._probes === target._probes) next._probes = { ...target._probes };
+    for (const key of keys) {
+      next._probes[key] = metrics[key];
+      point[key.slice(5)] = metrics[key];
     }
-    const updatedPing = [...next.ping, point];
-    next.ping = updatedPing.length > MAX_SPARKLINE_POINTS
-      ? updatedPing.slice(updatedPing.length - MAX_SPARKLINE_POINTS)
-      : updatedPing;
-  }
-
-  const hasScalarLoss = LOSS_FIELDS.some((f) => f in metrics && metrics[f] !== undefined);
-  if (hasScalarLoss && Array.isArray(next.loss) && next.loss.length > 0) {
-    const point = { timestamp: timestampMs };
-    for (const f of LOSS_FIELDS) {
-      if (f in metrics && metrics[f] !== undefined) {
-        const shortKey = f.replace(/^loss_/, '');
-        point[shortKey] = metrics[f];
-        point[f] = metrics[f];
-      }
+    if (target.sysConfig?.show_three_net_details === true && target[mode]?.length) {
+      next[mode] = updateWindow(target[mode], point, target.sysConfig.latency_window);
     }
-    const updatedLoss = [...next.loss, point];
-    next.loss = updatedLoss.length > MAX_SPARKLINE_POINTS
-      ? updatedLoss.slice(updatedLoss.length - MAX_SPARKLINE_POINTS)
-      : updatedLoss;
   }
 
   return next;
@@ -229,7 +234,7 @@ export function mergeIncrementalSample(target, rawSample) {
  * Compute normalized display metrics for a server card or detail header.
  */
 export function useServerCardData(serverRef, nowMsRef) {
-  function getView(server, nowMs = Date.now()) {
+  function getView(server, nowMs = Date.now(), display = server?.sysConfig) {
     if (!server) return null;
 
     const lastUpdatedMs = server.last_updated_ms || normalizeTimestampMs(server.last_updated);
@@ -311,22 +316,11 @@ export function useServerCardData(serverRef, nowMsRef) {
     const osName = String(server.os || server.os_name || server.platform || '');
     const osIcon = resolveOsIconUrl(server.os_icon || osName);
 
-    // Latest tri-state ping/loss scalars
-    const probes = {};
-    for (const key of ['ct', 'cu', 'cm', 'bgp']) {
-      const pingVal = server[`ping_${key}`];
-      const lossVal = server[`loss_${key}`];
-      probes[key] = {
-        ping: classifyProbeValue(pingVal),
-        loss: classifyProbeValue(lossVal),
-      };
-    }
-
     return {
       id: server.id,
       uid: server._uid || `0:${server.id}`,
       baseIndex: server._baseIndex || 0,
-      name: server.name || server.hostname || `#${server.id}`,
+      name: String(server.name || server.hostname || `#${server.id}`),
       tags: server.tags || '',
       group: server.server_group || server.group || server.group_name || server.category || '',
       region: server.region || server.location || '',
@@ -366,16 +360,20 @@ export function useServerCardData(serverRef, nowMsRef) {
       ipv4: parseBoolFlag(server.ip_v4),
       ipv6: parseBoolFlag(server.ip_v6),
       isHidden: parseBoolFlag(server.is_hidden),
-      autoRenewal: parseBoolFlag(server.auto_renewal),
-      showProbes: server.sysConfig?.show_three_net_details === true,
-      showTraffic: server.sysConfig?.show_tf !== false,
-      price: server.sysConfig?.show_price === false ? '' : server.price,
+      weight: toFiniteNumber(server.sort_order, 0),
+      allowPrice: display?.show_price === true,
+      allowExpiry: display?.show_expire === true,
+      autoRenewal: display?.show_expire === true && parseBoolFlag(server.auto_renewal),
+      showProbes: display?.show_three_net_details === true,
+      showTraffic: display?.show_tf !== false,
+      price: display?.show_price === true ? server.price : '',
       billingCycle: server.billing_cycle || server.cycle || '',
       currency: server.currency || '',
-      expireTime: server.sysConfig?.show_expire === false ? '' : server.expire_date || server.expire_time || server.expired_at || server.due_date || '',
+      expireTime: display?.show_expire === true ? server.expire_date || server.expire_time || server.expired_at || server.due_date || '' : '',
       pingWindow: Array.isArray(server.ping) ? server.ping : [],
       lossWindow: Array.isArray(server.loss) ? server.loss : [],
-      probes,
+      probes: server._probes,
+      probeConfig: display,
     };
   }
 

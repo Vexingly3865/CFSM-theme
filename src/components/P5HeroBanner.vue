@@ -1,9 +1,8 @@
 <template>
   <section class="p5-hero" :aria-label="t('overview')" :class="{ 'has-poster': poster }">
     <img v-if="poster" :src="JOKER_BANNER" class="p5-poster" alt="" fetchpriority="high" />
-    <div v-else-if="themeOptions.showCharacterArt" class="p5-hero-photo">
-      <img v-if="customUrl" :src="customUrl" alt="" @error="imageError = true" />
-      <CharacterArt v-else :character="activeCharacter" />
+    <div v-else class="p5-hero-photo">
+      <CharacterArt :character="activeCharacter" />
     </div>
     <div class="p5-wrap p5-hero-inner">
       <div class="p5-hero-copy">
@@ -26,7 +25,7 @@
           </button>
         </div>
       </div>
-      <CharacterSwitcher v-if="themeOptions.showCharacterArt" :custom-cover="!!customUrl" />
+      <CharacterSwitcher />
       <span v-if="imageError" role="alert" class="p5-art-error">{{ t('imageError') }}</span>
     </div>
     <div class="p5-hero-edge" aria-hidden="true">
@@ -38,7 +37,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { Activity, Server, Radio, WifiOff } from '@lucide/vue';
 import { JOKER_BANNER } from '../utils/p5Assets.js';
 import { useTheme } from '../composables/useTheme.js';
@@ -57,11 +56,7 @@ const metrics = [
   { id: 'online', label: 'onlineNodes', icon: Radio },
   { id: 'offline', label: 'offlineNodes', icon: WifiOff },
 ];
-const { themeOptions, backgroundImage, activeCharacter, activeCustomCover } = useTheme();
+const { backgroundImage, activeCharacter } = useTheme();
 const { t } = useI18n();
-const imageError = ref(false);
-watch(activeCustomCover, () => { imageError.value = false; });
-const customUrl = computed(() => !imageError.value && activeCustomCover.value);
-const poster = computed(() => themeOptions.showCharacterArt && !customUrl.value &&
-  activeCharacter.value.id === 'joker' && !backgroundImage.value && themeOptions.p5Background === 'metaverse');
+const poster = computed(() => activeCharacter.value.id === 'joker' && !backgroundImage.value);
 </script>

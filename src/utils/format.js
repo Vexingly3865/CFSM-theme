@@ -90,21 +90,7 @@ export function formatUptime(seconds, lang = 'zh') {
   return `${mins}m`;
 }
 
-/**
- * Price semantic:
- * - "0" or "-1" => Free
- * - blank / null / undefined => not set (returns null)
- */
-export function formatPrice(price, cycle = '', currency = '', lang = 'zh') {
-  if (price === null || price === undefined) return null;
-  const str = String(price).trim();
-  if (!str) return null;
-  if (str === '0' || str === '-1') {
-    return lang.startsWith('zh') ? '免费' : 'FREE';
-  }
-  const suffix = cycle ? `/${cycle}` : '';
-  return `${currency || ''}${str}${suffix}`;
-}
+export { formatPrice } from './billing.js';
 
 /**
  * Ping / Loss tri-state:
@@ -196,7 +182,7 @@ export function getNetChannelDefs(sysConfig = {}, lang = 'zh') {
       lossField: 'loss_bd',
       altPingFields: ['ping_bgp', 'bgp'],
       altLossFields: ['loss_bgp', 'bgp'],
-      label: sysConfig.custom_bgp_name || 'BGP',
+      label: sysConfig.custom_bd_name || sysConfig.custom_bgp_name || 'BGP',
       color: '#C084FC',
     },
     {

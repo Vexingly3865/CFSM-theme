@@ -1,6 +1,3 @@
-import bgMetaverse from '../assets/p5/bg-metaverse.svg';
-import bgVelvet from '../assets/p5/bg-velvet.svg';
-import bgCalling from '../assets/p5/bg-calling.svg';
 import atlasA from '../assets/p5/print/persona5-atlas-01.webp';
 import atlasB from '../assets/p5/print/persona5-atlas-02.webp';
 import atlasC from '../assets/p5/print/persona5-atlas-03.webp';
@@ -10,13 +7,6 @@ import mask from '../assets/p5/mask.svg';
 
 export const PHANTOM_EMBLEM_URL = mask;
 export const JOKER_BANNER = cover;
-
-export const P5_BACKGROUNDS = {
-  metaverse: { id: 'metaverse', url: bgMetaverse, labelKey: 'drawer.bgMetaverse' },
-  velvet: { id: 'velvet', url: bgVelvet, labelKey: 'drawer.bgVelvet' },
-  calling: { id: 'calling', url: bgCalling, labelKey: 'drawer.bgCalling' },
-  none: { id: 'none', url: '', labelKey: 'drawer.bgNone' },
-};
 
 // Source rectangles keep eyes in frame on both narrow card strips and wide covers.
 const dimensions = new Map([
@@ -49,10 +39,4 @@ export const P5_CHARACTERS = Object.fromEntries(P5_CHARACTER_LIST.map(char => [c
 export function getCharacterById(id) {
   return typeof id === 'string' && Object.hasOwn(P5_CHARACTERS, id)
     ? P5_CHARACTERS[id] : P5_CHARACTERS.joker;
-}
-
-export function sanitizeImageUrl(raw) {
-  if (typeof raw !== 'string') return '';
-  const trimmed = raw.trim();
-  return /^(https?:\/\/|\/|\.\/|data:image\/)/i.test(trimmed) ? trimmed : '';
 }

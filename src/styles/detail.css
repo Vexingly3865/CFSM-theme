@@ -16,7 +16,6 @@
   background: linear-gradient(104deg,#0c0c0f 17%,#111115ef 43%,transparent 67%);
   color: white; gap: 22px;
 }
-.p5-dossier:not(.has-character) .p5-dossier-top { background-color: #111115; background-image: var(--p5-bg-image, none); background-size: cover; }
 .p5-dossier-standee { background: #101013; position: absolute; right: 0; top: 0; width: 100%; height: 140px; }
 .p5-dossier-standee .p5-art { margin-left: auto; width: 55%; }
 .p5-dossier-char-code {
@@ -40,6 +39,7 @@
 .p5-spec-item { display: grid; align-content: start; gap: 4px; }
 .p5-spec-v { font-weight: 650; font-size: 13px; overflow-wrap: anywhere; }
 .p5-charts-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.p5-charts-grid > .p5-chart-card:last-child:nth-child(odd) { grid-column: 1/-1; }
 .p5-chart-card, .p5-gpu-section { padding: var(--pad,22px); min-width: 0; }
 .p5-chart-head { flex-wrap: wrap; justify-content: space-between; margin-bottom: 20px; }
 .p5-chart-title { font-size: 15px; font-weight: 760; }

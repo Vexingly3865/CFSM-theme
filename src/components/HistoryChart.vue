@@ -133,6 +133,21 @@
           </g>
         </svg>
 
+        <div v-if="bands.length" class="p5-loss-bands" :style="{ '--pad-start': PAD_L + 'px', '--pad-end': PAD_R + 'px' }">
+          <div class="p5-loss-head">
+            <b>{{ t('network.strip') }}</b>
+            <span v-for="(key, tone) in { good: 'healthy', warn: 'partial', bad: 'lost' }" :key="tone">
+              <i :style="{ background: 'var(--probe-' + tone + ')' }" />{{ t('network.' + key) }}
+            </span>
+          </div>
+          <div v-for="band in bands" :key="band.key" class="p5-loss-row">
+            <span :title="band.label">{{ band.label }}</span>
+            <div :style="{ background: band.background }">
+              <i v-if="hoverX !== null" :style="{ left: (hoverX - PAD_L) + 'px' }" />
+            </div>
+          </div>
+        </div>
+
         <!-- Hover Tooltip -->
         <div
           v-if="hoverIndex >= 0 && hoverItems.length > 0"
@@ -162,7 +177,11 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { formatTimeShort } from '../utils/format.js';
+import { formatLossValue, formatTimeShort } from '../utils/format.js';
+import { lossGradient } from '../utils/probes.js';
+import { useI18n } from '../composables/useI18n.js';
+
+const { t, lang } = useI18n();
 
 const PAD_L = 56;
 const PAD_R = 14;
@@ -184,6 +203,7 @@ const props = defineProps({
    * }>
    */
   series: { type: Array, default: () => [] },
+  lossBands: { type: Array, default: () => [] },
   formatValue: { type: Function, default: (v) => String(v) },
   fixedMax: { type: Number, default: null },
   minCeiling: { type: Number, default: 10 },
@@ -238,6 +258,10 @@ function toggleSeries(key) {
 const visibleSeries = computed(() =>
   props.series.filter((s) => !hiddenKeys.value.has(s.key))
 );
+
+const bands = computed(() => props.lossBands
+  .filter(band => !hiddenKeys.value.has(band.key))
+  .map(band => ({ ...band, background: lossGradient(band.values) })));
 
 const yMax = computed(() => {
   if (props.fixedMax !== null && props.fixedMax > 0) {
@@ -409,17 +433,18 @@ const hoverItems = computed(() => {
   for (const s of visibleSeries.value) {
     const val = s.values[hoverIndex.value];
     if (props.triStateProbe) {
-      if (val === false || val === undefined) continue;
-      if (val === null) {
-        out.push({
-          key: s.key,
-          label: s.label,
-          color: s.color,
-          text: props.timeoutLabel,
-          isTimeout: true,
-        });
-        continue;
-      }
+      const loss = bands.value.find(band => band.key === s.key)?.values[hoverIndex.value];
+      const lossLabel = formatLossValue(loss, lang.value);
+      const reading = val === null ? props.timeoutLabel : typeof val === 'number' ? props.formatValue(val) : null;
+      if (!reading && !lossLabel) continue;
+      out.push({
+        key: s.key,
+        label: s.label,
+        color: s.color,
+        text: [reading, lossLabel].filter(Boolean).join(' · '),
+        isTimeout: val === null || loss === null,
+      });
+      continue;
     }
     if (typeof val === 'number' && Number.isFinite(val)) {
       out.push({

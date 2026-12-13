@@ -40,8 +40,8 @@
 
     <template v-else-if="serverView">
       <!-- Hero Dossier Card with Phantom Thief Standee -->
-      <section class="p5-dossier" :class="{ 'has-character': themeOptions.showCharacterArt }">
-        <div v-if="themeOptions.showCharacterArt" class="p5-dossier-standee" aria-hidden="true">
+      <section class="p5-dossier">
+        <div class="p5-dossier-standee" aria-hidden="true">
           <CharacterArt :character="serverCharacter" />
           <span class="p5-dossier-char-code">{{ serverCharacter.codename }}</span>
         </div>
@@ -245,6 +245,7 @@
           :title="t('charts.pingTitle')"
           :timestamps="historyTimestamps"
           :series="pingSeries"
+          :loss-bands="lossSeries"
           :format-value="(v) => `${v === 0 ? '0' : v.toFixed(1)} ms`"
           :min-ceiling="20"
           :show-date-on-axis="selectedHours >= 12"
@@ -311,6 +312,7 @@ import CharacterArt from '../components/CharacterArt.vue';
 import FlagOsIcon from '../components/FlagOsIcon.vue';
 import ServerName from '../components/ServerName.vue';
 import HistoryChart from '../components/HistoryChart.vue';
+import { readProbeValue } from '../utils/probes.js';
 import P5LoadingState from '../components/P5LoadingState.vue';
 import WsTimeoutModal from '../components/WsTimeoutModal.vue';
 import { ALLOWED_HISTORY_HOURS, getHistoryAll, getServer } from '../utils/api.js';
@@ -331,8 +333,7 @@ import {
   normalizeTimestampMs,
   parseGpuInfo,
 } from '../utils/format.js';
-import { useConfig } from '../composables/useConfig.js';
-import { useTheme } from '../composables/useTheme.js';
+import { getDisplayConfig, useConfig } from '../composables/useConfig.js';
 import { useI18n } from '../composables/useI18n.js';
 import {
   extractDiskIo,
@@ -350,7 +351,6 @@ const emit = defineEmits(['ws-state']);
 const route = useRoute();
 const router = useRouter();
 const { sysConfig } = useConfig();
-const { themeOptions } = useTheme();
 const { lang, t } = useI18n();
 const { getView } = useServerCardData();
 
@@ -373,9 +373,10 @@ const serverCharacter = computed(() =>
   getServerCharacter(`${currentBase.value.index}:${currentServerId.value}`, route.query.thief)
 );
 
+const displayConfig = computed(() => getDisplayConfig(currentBase.value.index, rawServer.value?.sysConfig));
 const serverView = computed(() => {
   if (!rawServer.value) return null;
-  return getView(rawServer.value, Date.now());
+  return getView(rawServer.value, Date.now(), displayConfig.value);
 });
 
 const priceText = computed(() => {
@@ -468,24 +469,6 @@ function normalizeHistoryRow(row) {
     _diskIo: diskIo,
     _gpus: gpus,
   };
-}
-
-function readRowProbeValue(row, channelDef, mode) {
-  const primary = mode === 'ping' ? channelDef.pingField : channelDef.lossField;
-  if (primary in row) return row[primary];
-  const altList = mode === 'ping' ? channelDef.altPingFields : channelDef.altLossFields;
-  if (Array.isArray(altList)) {
-    for (const alt of altList) {
-      if (alt in row) return row[alt];
-    }
-  }
-  // Check nested ping/loss object if backend stores it nested on a history row
-  const nested = mode === 'ping' ? row.ping : row.loss;
-  if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
-    if (channelDef.key in nested) return nested[channelDef.key];
-    if (primary in nested) return nested[primary];
-  }
-  return undefined;
 }
 
 const historyTimestamps = computed(() => historyRows.value.map((r) => r._ts));
@@ -584,11 +567,11 @@ const diskIoSeries = computed(() => {
 function buildProbeSeries(mode) {
   const rows = historyRows.value;
   if (rows.length === 0) return [];
-  const defs = getNetChannelDefs(sysConfig, lang.value);
+  const defs = getNetChannelDefs(displayConfig.value, lang.value);
   const out = [];
 
   for (const def of defs) {
-    const rawValues = rows.map((row) => readRowProbeValue(row, def, mode));
+    const rawValues = rows.map((row) => readProbeValue(row, def, mode));
     const classified = rawValues.map((v) => classifyProbeValue(v));
 
     // Strictly respect tri-state:
@@ -613,7 +596,7 @@ function buildProbeSeries(mode) {
           : formatLossValue(latest.value, lang.value);
 
     out.push({
-      key: `${mode}_${def.key}`,
+      key: def.key,
       label: def.label,
       color: def.color,
       values: classified.map((c) =>

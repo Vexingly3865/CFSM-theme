@@ -1,6 +1,8 @@
 @import './dashboard.css';
 @import './detail.css';
 @import './settings.css';
+@import './assets.css';
+@import './probes.css';
 
 @font-face {
   font-family: Anton;
@@ -58,8 +60,6 @@ html[data-theme="light"] {
   --disk: #e18d10;
   color-scheme: light;
 }
-html[data-halftone="off"] { --dots: transparent; }
-html[data-density="dense"] { --row-gap: 6px; --pad: 14px; --cover: 91px; --gutter: 14px; }
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--p5-bg); scroll-padding-top: 80px; }
 body {

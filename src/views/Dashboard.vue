@@ -3,6 +3,7 @@
     <P5HeroBanner :stats="stats"
       :selected="selectedStatus" :loading="loading || !!loadError" @filter="selectedStatus = $event" />
     <div class="p5-wrap">
+      <NodeAssets v-if="!loadError && assetViews.length" :nodes="assetViews" />
       <section class="p5-toolbar">
         <nav class="p5-group-tabs" :aria-label="t('groups')">
           <button v-for="grp in groupTabs" :key="grp.key" type="button" class="p5-tab-btn"
@@ -18,10 +19,10 @@
             <kbd v-if="!searchQuery">/</kbd>
           </label>
           <div class="p5-layout-switch" role="group" :aria-label="t('drawer.layoutMode')">
-            <button type="button" :aria-pressed="themeOptions.layoutMode === 'grid'" :title="t('drawer.layoutGrid')"
-              @click="setLayoutMode('grid')"><LayoutGrid /></button>
-            <button type="button" :aria-pressed="themeOptions.layoutMode === 'compact'" :title="t('drawer.layoutCompact')"
-              @click="setLayoutMode('compact')"><List /></button>
+            <button type="button" :aria-pressed="layoutMode === 'grid'" :title="t('drawer.layoutGrid')"
+              @click="layoutMode = 'grid'"><LayoutGrid /></button>
+            <button type="button" :aria-pressed="layoutMode === 'compact'" :title="t('drawer.layoutCompact')"
+              @click="layoutMode = 'compact'"><List /></button>
           </div>
         </div>
       </section>
@@ -43,11 +44,10 @@
         <p>{{ visibleServerViews.length === 0 ? t('noServers') : t('noMatchingServers') }}</p>
         <button v-if="visibleServerViews.length" class="p5-btn p5-btn-primary" type="button" @click="clearFilters">{{ t('clearFilters') }}</button>
       </section>
-      <section v-else class="p5-server-grid" :class="'is-' + themeOptions.layoutMode">
-        <ServerCard v-for="view in filteredServerViews" :key="view.uid" :view="view" :sys-config="sysConfig"
+      <section v-else class="p5-server-grid" :class="'is-' + layoutMode">
+        <ServerCard v-for="view in filteredServerViews" :key="view.uid" :view="view"
           :character="serverCharacters.get(view.uid)"
-          :layout-mode="themeOptions.layoutMode" :show-sparklines="themeOptions.showSparklines"
-          :show-gpu-badges="themeOptions.showGpuBadges" :show-character-art="themeOptions.showCharacterArt" />
+          :layout-mode="layoutMode" />
       </section>
     </div>
     <WsTimeoutModal
@@ -70,8 +70,8 @@ import { getServers } from '../utils/api.js';
 import { getApiBases } from '../utils/config.js';
 import { assignServerCharacters } from '../utils/serverCharacters.js';
 import { isServerOnline } from '../utils/format.js';
-import { useConfig } from '../composables/useConfig.js';
-import { useTheme } from '../composables/useTheme.js';
+import { rememberDisplayConfig, useConfig } from '../composables/useConfig.js';
+import NodeAssets from '../components/NodeAssets.vue';
 import { useI18n } from '../composables/useI18n.js';
 import {
   mergeIncrementalSample,
@@ -83,7 +83,7 @@ import { useWebSocket } from '../composables/useWebSocket.js';
 const emit = defineEmits(['ws-state']);
 
 const { sysConfig } = useConfig();
-const { themeOptions, setLayoutMode } = useTheme();
+const layoutMode = ref('grid');
 const { t } = useI18n();
 const { getView } = useServerCardData();
 
@@ -117,6 +117,18 @@ const stats = reactive({
 // Plain storage + shallowRef view array for minimal re-renders (max 1/sec via WS throttle)
 let serverMap = new Map(); // uid -> raw normalized server object
 const serverViews = shallowRef([]);
+// Keep billing calculations independent of CPU/network updates.
+const assetViews = shallowRef([]);
+function updateAssetViews() {
+  assetViews.value = serverViews.value
+    .filter(v => !v.isHidden && (v.allowPrice || v.expireTime))
+    .map(v => ({
+      id: v.id, uid: v.uid, baseIndex: v.baseIndex, name: v.name, group: v.group, weight: v.weight,
+      flagUrl: v.flagUrl, countryCode: v.countryCode, region: v.region, online: v.online,
+      allowPrice: v.allowPrice, allowExpiry: v.allowExpiry, price: v.price, currency: v.currency,
+      billingCycle: v.billingCycle, expireTime: v.expireTime, autoRenewal: v.autoRenewal,
+    }));
+}
 const serverCharacters = shallowRef(new Map());
 
 let activeAbortController = null;
@@ -130,13 +142,19 @@ function refreshViews(changed = new Set()) {
   const now = Date.now();
   let onlineDelta = 0;
   let visibilityChanged = false;
+  let assetsChanged = false;
   serverViews.value = serverViews.value.map(view => {
     if (!changed.has(view.uid) && view.online === isServerOnline(view.lastUpdatedMs, now)) return view;
     const next = getView(serverMap.get(view.uid), now);
+    if (next.price !== view.price || next.billingCycle !== view.billingCycle || next.currency !== view.currency ||
+        next.expireTime !== view.expireTime || next.autoRenewal !== view.autoRenewal || next.name !== view.name ||
+        next.group !== view.group || next.countryCode !== view.countryCode || next.weight !== view.weight ||
+        next.online !== view.online || next.region !== view.region) assetsChanged = true;
     if (next.isHidden !== view.isHidden) visibilityChanged = true;
     if (!next.isHidden && next.online !== view.online) onlineDelta += next.online ? 1 : -1;
     return next;
   });
+  if (assetsChanged || visibilityChanged) updateAssetViews();
   if (visibilityChanged) serverCharacters.value = assignServerCharacters(serverViews.value);
   if (onlineDelta) {
     stats.online = Math.max(0, Math.min(stats.total, stats.online + onlineDelta));
@@ -207,11 +225,12 @@ async function fetchAllServersOnce() {
       : Array.isArray(data)
         ? data
         : [];
+    const listConfig = rememberDisplayConfig(base.index, data.sysConfig);
     const baseIds = [];
     for (const raw of list) {
       const normalized = normalizeServerRecord(raw, base.index);
       if (!normalized) continue;
-      normalized.sysConfig = data.sysConfig ?? {};
+      normalized.sysConfig = listConfig;
       nextMap.set(normalized._uid, normalized);
       baseIds.push(normalized.id);
     }
@@ -231,6 +250,7 @@ async function fetchAllServersOnce() {
   serverViews.value = Array.from(serverMap.values(), srv => getView(srv, now));
   serverCharacters.value = assignServerCharacters(serverViews.value);
 
+  updateAssetViews();
   subscriptions = wsSpecs;
   return wsSpecs;
 }

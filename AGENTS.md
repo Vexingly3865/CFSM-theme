@@ -32,7 +32,9 @@ src/
 2. **首页（服务器列表）**：`GET /api/servers` 载入**仅一次**；实时状态更新全部走 `wss /api/ws?subscribe=all`（建连后发送 `{type:"subscribe", scope:"all", ids}`，`ids` 用刚拿到的 `servers[].id`）。之后首页不再发任何 REST 查询。
 3. **详情页（单台服务器）**：`GET /api/server?id=<id>` 拿当前指标 + `GET /api/history/all?id=<id>&hours=0.167`（默认 10 分钟历史曲线；用户切换时间范围才按所选 `hours` 重新请求一次）+ `wss /api/ws?subscribe=<id>` 拿实时更新。
 
-除以上三个流程外，只允许再多一个接口：`POST /api/theme_options`（保存主题自身配置）。不要从其他监控项目（NetMonitor、各类内网面板、旧版迁移主题）沿用它们的路径、字段或调用方式；任何 `/admin/api`、`/updateDatabase`、`/clearHistory` 等管理端接口，以及不在上面流程里的请求，一律禁止。
+除了以上三个流程，CFSM 只允许再调用 `POST /api/theme_options`（保存主题自身配置）。不要从其他监控项目（NetMonitor、各类内网面板、旧版迁移主题）沿用它们的路径、字段或调用方式；任何 `/admin/api`、`/updateDatabase`、`/clearHistory` 等管理端接口，以及未列出的请求，一律禁止。
+
+**资产汇率例外**　允许向固定地址 `https://api.frankfurter.dev/v2/rates?base=USD` 发匿名 GET，浏览器缓存 1 小时，用户可主动刷新。不得使用 CFSM 鉴权封装、附带 Cookie、令牌、节点信息或账单数据，不得跟随重定向。其他接口规则不变。
 
 ## 三、消耗铁律（违反会耗尽用户的 D1 额度）
 
@@ -102,7 +104,7 @@ src/
 
 ## 八、完工自查清单（提交前逐条核对）
 
-- [ ] 全局搜索代码：只用了 `/api/config`、`/api/servers`、`/api/server`、`/api/history/all`、`/api/ws`、`/api/theme_options`，没有任何其他请求路径
+- [ ] CFSM 仅调用 `/api/config`、`/api/servers`、`/api/server`、`/api/history/all`、`/api/ws`、`/api/theme_options`。资产汇率仅允许上述 Frankfurter 匿名请求。
 - [ ] `/api/config` 与 `/api/servers` 各只查一次，全工程没有 `setInterval` 轮询 REST
 - [ ] 实时刷新全部走 WS `batchUpdate`；独立详情页用 `subscribe=<id>`，只有首页弹窗详情复用 `subscribe=all`
 - [ ] 首页卡片 ping/loss 小图只用 `servers[].ping` / `servers[].loss`，没有逐台查历史

@@ -16,10 +16,9 @@ export class HttpError extends Error {
 
 const runtimeAuthState = {
   turnstileEnabled: false,
-  oneTimeTurnstileToken: '',
   onNeedTurnstile: null,
   redirecting401: false,
-  pendingTurnstilePromise: null,
+  verifying: null,
 };
 
 export function configureHttpAuth({ turnstileEnabled, onNeedTurnstile }) {
@@ -47,58 +46,33 @@ export function clearJwtToken() {
   }
 }
 
-export function getCachedTurnstileVerified() {
+function verificationKey(base) {
+  return base.isSameOrigin ? TURNSTILE_VERIFIED_KEY : TURNSTILE_VERIFIED_KEY + ':' + base.origin;
+}
+
+export function getCachedTurnstileVerified(base = getPrimaryApiBase()) {
   try {
-    return localStorage.getItem(TURNSTILE_VERIFIED_KEY) || '';
+    return localStorage.getItem(verificationKey(base)) || '';
   } catch {
     return '';
   }
 }
 
-export function setCachedTurnstileVerified(value) {
+export function setCachedTurnstileVerified(value, base = getPrimaryApiBase()) {
   if (!value || typeof value !== 'string') return;
   try {
-    localStorage.setItem(TURNSTILE_VERIFIED_KEY, value);
+    localStorage.setItem(verificationKey(base), value);
   } catch {
-    // ignore storage errors
+    // Storage can be disabled in private browsing.
   }
 }
 
-export function clearTurnstileCache() {
-  runtimeAuthState.oneTimeTurnstileToken = '';
+export function clearTurnstileCache(base = getPrimaryApiBase()) {
   try {
-    localStorage.removeItem(TURNSTILE_VERIFIED_KEY);
+    localStorage.removeItem(verificationKey(base));
   } catch {
     // ignore storage errors
   }
-}
-
-export function setOneTimeTurnstileToken(token) {
-  runtimeAuthState.oneTimeTurnstileToken = token || '';
-}
-
-export function hasTurnstileCredential() {
-  return Boolean(getCachedTurnstileVerified() || runtimeAuthState.oneTimeTurnstileToken);
-}
-
-async function requestFreshTurnstileToken() {
-  if (!runtimeAuthState.onNeedTurnstile) {
-    throw new HttpError('Turnstile verification required', { status: 403, code: 'TURNSTILE_REQUIRED' });
-  }
-  if (!runtimeAuthState.pendingTurnstilePromise) {
-    runtimeAuthState.pendingTurnstilePromise = Promise.resolve()
-      .then(() => runtimeAuthState.onNeedTurnstile())
-      .then((token) => {
-        if (token) {
-          setOneTimeTurnstileToken(token);
-        }
-        return token;
-      })
-      .finally(() => {
-        runtimeAuthState.pendingTurnstilePromise = null;
-      });
-  }
-  return runtimeAuthState.pendingTurnstilePromise;
 }
 
 function redirectToAdminOnce() {
@@ -110,30 +84,59 @@ function redirectToAdminOnce() {
   window.location.assign(target);
 }
 
-/**
- * Low-level fetch wrapper strictly obeying CF-Server-Monitor auth & Turnstile rules.
- */
+// A Turnstile token can be redeemed exactly once. If a detail page opens
+// with no proof, wait for the first protected response before starting the
+// other request. Cached requests can still run in parallel.
+async function fetchVerified(path, options) {
+  const { base = getPrimaryApiBase(), signal } = options;
+  const state = runtimeAuthState;
+  while (!getCachedTurnstileVerified(base) && state.verifying) {
+    await state.verifying;
+  }
+  signal?.throwIfAborted();
+  const proof = getCachedTurnstileVerified(base);
+  if (proof) return sendRequest(path, options, { 'X-Turnstile-Verified': proof });
+
+  if (!state.onNeedTurnstile) {
+    throw new HttpError('Turnstile verification required', { status: 403, code: 'TURNSTILE_REQUIRED' });
+  }
+  let release;
+  state.verifying = new Promise(resolve => { release = resolve; });
+  try {
+    const token = await state.onNeedTurnstile();
+    if (!token) throw new HttpError('Turnstile verification failed');
+    signal?.throwIfAborted();
+    return await sendRequest(path, options, { 'X-Turnstile-Token': token });
+  } finally {
+    state.verifying = null;
+    release();
+  }
+}
+
 export async function apiFetch(path, options = {}) {
+  if (options.skipTurnstile || !runtimeAuthState.turnstileEnabled) {
+    return sendRequest(path, options);
+  }
+  try {
+    return await fetchVerified(path, options);
+  } catch (err) {
+    // One fresh attempt only. Another parallel request may have renewed
+    // the expired credential already.
+    if (err.code !== 'TURNSTILE_REJECTED') throw err;
+    return fetchVerified(path, options);
+  }
+}
+
+async function sendRequest(path, options, verification = {}) {
   const {
     base = getPrimaryApiBase(),
     method = 'GET',
     body = null,
-    skipTurnstile = false,
     skipAuthRedirect = false,
-    _retried403 = false,
     signal,
   } = options;
 
-  const shouldUseTurnstile = !skipTurnstile && runtimeAuthState.turnstileEnabled === true;
-
-  // If Turnstile is enabled and we have neither cached verification nor one-time token, obtain token first
-  if (shouldUseTurnstile && !hasTurnstileCredential()) {
-    await requestFreshTurnstileToken();
-  }
-
-  const headers = {
-    Accept: 'application/json',
-  };
+  const headers = { Accept: 'application/json', ...verification };
 
   if (body !== null && body !== undefined) {
     headers['Content-Type'] = 'application/json';
@@ -142,15 +145,6 @@ export async function apiFetch(path, options = {}) {
   const jwt = getJwtToken();
   if (jwt) {
     headers.Authorization = `Bearer ${jwt}`;
-  }
-
-  if (shouldUseTurnstile) {
-    const verified = getCachedTurnstileVerified();
-    if (verified) {
-      headers['X-Turnstile-Verified'] = verified;
-    } else if (runtimeAuthState.oneTimeTurnstileToken) {
-      headers['X-Turnstile-Token'] = runtimeAuthState.oneTimeTurnstileToken;
-    }
   }
 
   const url = buildRestUrl(base, path);
@@ -174,13 +168,6 @@ export async function apiFetch(path, options = {}) {
     );
   }
 
-  // Capture turnstile_verified from response header if provided
-  const headerVerified = response.headers.get('X-Turnstile-Verified');
-  if (headerVerified) {
-    setCachedTurnstileVerified(headerVerified);
-    runtimeAuthState.oneTimeTurnstileToken = '';
-  }
-
   const contentType = response.headers.get('content-type') || '';
   let data = null;
   if (contentType.includes('application/json')) {
@@ -198,10 +185,8 @@ export async function apiFetch(path, options = {}) {
     }
   }
 
-  // Capture turnstile_verified from response JSON body and reuse on subsequent requests
-  if (data && typeof data === 'object' && typeof data.turnstile_verified === 'string' && data.turnstile_verified) {
-    setCachedTurnstileVerified(data.turnstile_verified);
-    runtimeAuthState.oneTimeTurnstileToken = '';
+  if (response.ok) {
+    setCachedTurnstileVerified(data?.turnstile_verified || response.headers.get('X-Turnstile-Verified'), base);
   }
 
   if (response.status === 401) {
@@ -218,14 +203,14 @@ export async function apiFetch(path, options = {}) {
   }
 
   if (response.status === 403) {
-    clearTurnstileCache();
-    if (shouldUseTurnstile && !_retried403) {
-      await requestFreshTurnstileToken();
-      return apiFetch(path, { ...options, _retried403: true });
+    // Do not let a late 403 from a stale request delete a newer proof.
+    const rejected = verification['X-Turnstile-Verified'];
+    if (rejected && rejected === getCachedTurnstileVerified(base)) {
+      clearTurnstileCache(base);
     }
     throw new HttpError(data?.error || data?.message || 'Forbidden (403)', {
       status: 403,
-      code: data?.code || 'FORBIDDEN',
+      code: 'TURNSTILE_REJECTED',
       payload: data,
       url,
     });

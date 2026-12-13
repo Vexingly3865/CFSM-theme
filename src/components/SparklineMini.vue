@@ -1,207 +1,59 @@
 <template>
-  <div v-if="activeSeries.length > 0" class="p5-sparkline-box">
-    <div class="p5-sparkline-header">
-      <div class="p5-sparkline-legend">
-        <span
-          v-for="s in activeSeries"
-          :key="s.key"
-          class="p5-sparkline-pill"
-          :title="`${s.label}: ${s.latestLabel}`"
-        >
-          <span class="p5-dot" :style="{ backgroundColor: s.color }" />
-          <span class="p5-spark-name">{{ s.label }}</span>
-          <span
-            class="p5-spark-val tabular-nums"
-            :class="{ 'is-timeout': s.latestState === 'timeout' }"
-          >
-            {{ s.latestLabel }}
-          </span>
-        </span>
+  <section v-if="lines.length" class="p5-probes" :aria-label="t('network.title')" @pointerleave="hint = null">
+    <div class="p5-probe-head">
+      <span>{{ t('network.route') }}</span>
+      <span><Activity :size="12" /> {{ t('ping') }}</span>
+      <span><Signal :size="12" /> {{ t('loss') }}</span>
+    </div>
+    <div v-for="line in lines" :key="line.key" class="p5-probe-row">
+      <b :title="line.label">{{ line.label }}</b>
+      <div v-for="mode in modes" :key="mode" class="p5-probe-metric">
+        <template v-if="line[mode]">
+          <svg v-if="line[mode].samples.length" :viewBox="'0 0 ' + line[mode].samples.length * 10 + ' 12'"
+            preserveAspectRatio="none" aria-hidden="true" :class="'is-' + mode"
+            @pointermove="inspect($event, line, mode)" @pointerleave="hint = null">
+            <path v-for="(path, tone) in line[mode].paths" :key="tone" :d="path" :fill="'var(--probe-' + tone + ')'" />
+          </svg>
+          <strong :class="'is-' + line[mode].tone">{{ line[mode].text }}</strong>
+        </template>
+        <span v-else class="p5-missing">—</span>
       </div>
     </div>
-
-    <svg
-      class="p5-sparkline-svg"
-      :viewBox="`0 0 ${W} ${H}`"
-      preserveAspectRatio="none"
-      role="img"
-      aria-label="Network latency sparkline"
-    >
-      <line
-        :x1="0"
-        :y1="H - 2"
-        :x2="W"
-        :y2="H - 2"
-        class="p5-spark-baseline"
-      />
-      <g v-for="s in activeSeries" :key="`line-${s.key}`">
-        <path
-          v-for="(d, segIdx) in s.segments"
-          :key="segIdx"
-          :d="d"
-          fill="none"
-          :stroke="s.color"
-          stroke-width="1.8"
-          stroke-linejoin="miter"
-        />
-        <circle
-          v-for="(pt, ptIdx) in s.timeoutPoints"
-          :key="`to-${ptIdx}`"
-          :cx="pt.x"
-          :cy="H - 4"
-          r="2.1"
-          fill="#FF172B"
-          stroke="#000"
-          stroke-width="0.8"
-        />
-      </g>
-    </svg>
-  </div>
+    <span v-if="hint" class="p5-probe-hint" :style="{ top: hint.y + 'px' }">{{ hint.text }}</span>
+  </section>
 </template>
 
 <script setup>
-import { computed } from 'vue';
-import {
-  classifyProbeValue,
-  formatLossValue,
-  formatPingValue,
-  getNetChannelDefs,
-} from '../utils/format.js';
-
-const W = 240;
-const H = 34;
-const PAD_Y = 4;
+import { computed, ref } from 'vue';
+import { Activity, Signal } from '@lucide/vue';
+import { useI18n } from '../composables/useI18n.js';
+import { buildProbeLines } from '../utils/probes.js';
+import { formatTimeShort } from '../utils/format.js';
 
 const props = defineProps({
-  pingWindow: { type: Array, default: () => [] },
-  lossWindow: { type: Array, default: () => [] },
-  sysConfig: { type: Object, default: () => ({}) },
-  lang: { type: String, default: 'zh' },
+  pingWindow: { type: Array, required: true },
+  lossWindow: { type: Array, required: true },
+  live: { type: Object, required: true },
+  sysConfig: { type: Object, required: true },
 });
+const modes = ['ping', 'loss'];
+const { t, lang } = useI18n();
+const lines = computed(() => buildProbeLines(props.pingWindow, props.lossWindow, props.live, props.sysConfig, lang.value));
+const hint = ref(null);
 
-function readPointValue(point, channelDef, mode) {
-  if (!point || typeof point !== 'object') return undefined;
-  const primaryField = mode === 'ping' ? channelDef.pingField : channelDef.lossField;
-  const shortKey = channelDef.key;
-  if (primaryField in point) return point[primaryField];
-  if (shortKey in point) return point[shortKey];
-  const altList = mode === 'ping' ? channelDef.altPingFields : channelDef.altLossFields;
-  if (Array.isArray(altList)) {
-    for (const alt of altList) {
-      if (alt in point) return point[alt];
-    }
+function inspect(event, line, mode) {
+  if (event.pointerType === 'touch') return;
+  const chart = event.currentTarget;
+  const rect = chart.getBoundingClientRect();
+  const points = line[mode].samples;
+  const point = points[Math.floor((event.clientX - rect.left) / rect.width * points.length)];
+  if (!point?.text) {
+    hint.value = null;
+    return;
   }
-  return undefined;
-}
-
-const activeSeries = computed(() => {
-  const windowArr = Array.isArray(props.pingWindow) && props.pingWindow.length > 0
-    ? props.pingWindow
-    : Array.isArray(props.lossWindow) && props.lossWindow.length > 0
-      ? props.lossWindow
-      : [];
-
-  if (windowArr.length === 0) return [];
-
-  const mode = Array.isArray(props.pingWindow) && props.pingWindow.length > 0 ? 'ping' : 'loss';
-  const defs = getNetChannelDefs(props.sysConfig, props.lang);
-
-  // Extract configured channels strictly respecting tri-state:
-  // false / undefined => unconfigured (skip); null => timeout (keep!); 0 => valid!
-  const candidateSeries = [];
-  let maxVal = 0;
-
-  for (const def of defs) {
-    const classified = windowArr.map((pt) => classifyProbeValue(readPointValue(pt, def, mode)));
-    const hasAnyConfigured = classified.some((c) => c.state !== 'unconfigured');
-    if (!hasAnyConfigured) continue;
-
-    for (const c of classified) {
-      if (c.state === 'ok' && c.value > maxVal) {
-        maxVal = c.value;
-      }
-    }
-
-    // Latest configured point (either ok or timeout)
-    let latest = { state: 'timeout', value: null };
-    for (let i = classified.length - 1; i >= 0; i--) {
-      if (classified[i].state !== 'unconfigured') {
-        latest = classified[i];
-        break;
-      }
-    }
-
-    const latestLabel =
-      latest.state === 'timeout'
-        ? props.lang.startsWith('zh')
-          ? '超时'
-          : 'Timeout'
-        : mode === 'ping'
-          ? formatPingValue(latest.value, props.lang)
-          : formatLossValue(latest.value, props.lang);
-
-    candidateSeries.push({
-      key: def.key,
-      label: def.label,
-      color: def.color,
-      classified,
-      latestState: latest.state,
-      latestLabel,
-    });
-  }
-
-  if (candidateSeries.length === 0) return [];
-
-  const yMax = Math.max(maxVal, mode === 'ping' ? 10 : 5);
-  const count = windowArr.length;
-
-  return candidateSeries.map((s) => {
-    const segments = [];
-    const timeoutPoints = [];
-    let currentSegment = [];
-
-    for (let i = 0; i < count; i++) {
-      const c = s.classified[i];
-      const x = count === 1 ? W / 2 : (i / (count - 1)) * W;
-
-      if (c.state === 'ok') {
-        const ratio = Math.max(0, Math.min(1, c.value / yMax));
-        const y = H - PAD_Y - ratio * (H - PAD_Y * 2);
-        currentSegment.push({ x, y });
-      } else {
-        if (currentSegment.length > 0) {
-          segments.push(buildPath(currentSegment));
-          currentSegment = [];
-        }
-        if (c.state === 'timeout') {
-          timeoutPoints.push({ x });
-        }
-      }
-    }
-
-    if (currentSegment.length > 0) {
-      segments.push(buildPath(currentSegment));
-    }
-
-    return {
-      key: s.key,
-      label: s.label,
-      color: s.color,
-      latestState: s.latestState,
-      latestLabel: s.latestLabel,
-      segments,
-      timeoutPoints,
-    };
-  });
-});
-
-function buildPath(points) {
-  if (points.length === 1) {
-    const p = points[0];
-    return `M ${Math.max(0, p.x - 1).toFixed(1)} ${p.y.toFixed(1)} L ${Math.min(W, p.x + 1).toFixed(1)} ${p.y.toFixed(1)}`;
-  }
-  return points
-    .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
-    .join(' ');
+  hint.value = {
+    y: rect.top - chart.closest('.p5-probes').getBoundingClientRect().top - 5,
+    text: [point.ts && formatTimeShort(point.ts), line.label, t(mode), point.text].filter(Boolean).join(' · '),
+  };
 }
 </script>

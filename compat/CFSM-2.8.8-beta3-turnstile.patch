@@ -1,0 +1,34 @@
+diff --git a/src/index.js b/src/index.js
+index 2b921d2..fd70c85 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -442,6 +442,28 @@ export default {
+           return response;
+         }
+-
++
++        // A theme may read /api/config only once, before it knows the site key.
++        // Return a proof on the first successful, protected dashboard request.
++        if (setTurnstileVerified && response.ok && [
++          '/api/servers', '/api/server', '/api/history/all', '/api/theme_options'
++        ].includes(path)) {
++          const now = Date.now();
++          const proof = await encryptTurnstileData({
++            verified: true,
++            timestamp: now,
++            expires: Math.floor(now / 1000) + 3600
++          }, env, sys);
++          const headers = new Headers(response.headers);
++          headers.set('X-Turnstile-Verified', proof);
++          headers.append('Access-Control-Expose-Headers', 'X-Turnstile-Verified');
++          headers.set('Cache-Control', 'private, no-store');
++          return applyCors(new Response(response.body, {
++            status: response.status,
++            statusText: response.statusText,
++            headers
++          }), request, corsAllowedOrigins);
++        }
++
+         if (setTurnstileVerified) {
+           const finalHeaders = new Headers(response.headers);
+           finalHeaders.set('Access-Control-Allow-Origin', request.headers.get('Origin') || '');

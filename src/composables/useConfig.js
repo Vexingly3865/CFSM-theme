@@ -177,6 +177,35 @@ export function ensureConfigLoaded() {
   return loadPromise;
 }
 
+// Per-site flags arrive with /api/servers. Reuse them when opening a
+// single node without fetching the dashboard again or mixing sites.
+const displayConfigBySite = new Map();
+function resolveDisplayConfig(index, config) {
+  const display = { ...config };
+  if (index === 0) {
+    for (const key of ['show_price', 'show_expire', 'show_tf', 'show_three_net_details', 'latency_window']) {
+      if (display[key] === undefined) display[key] = sysConfig.raw[key];
+    }
+    for (const key of Object.keys(sysConfig)) {
+      if (key.endsWith('_name') && sysConfig[key]) display[key] = sysConfig[key];
+    }
+    if (sysConfig.custom_bgp_name) display.custom_bd_name = sysConfig.custom_bgp_name;
+  }
+  return display;
+}
+
+export function rememberDisplayConfig(index, config) {
+  const display = resolveDisplayConfig(index, config);
+  displayConfigBySite.set(index, display);
+  return display;
+}
+
+export function getDisplayConfig(index, detailConfig) {
+  // Direct detail links may only include long_history_points. A missing
+  // visibility flag must never be treated as permission to show billing.
+  return displayConfigBySite.get(index) || resolveDisplayConfig(index, detailConfig);
+}
+
 export function useConfig() {
   return {
     sysConfig,
