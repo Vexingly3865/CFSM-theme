@@ -1,3 +1,4 @@
+@import './characters.css';
 @import './dashboard.css';
 @import './detail.css';
 @import './settings.css';
@@ -18,46 +19,45 @@
 }
 
 :root {
-  --p5-accent: #ed1027;
-  --p5-accent-bright: #ff3141;
-  --p5-accent-dark: #b00721;
-  --p5-bg: #101013;
-  --card: #1c1c21;
-  --subtle: #26262d;
-  --muted: #aaaab6;
-  --text: #f5f4f4;
-  --line: #ffffff19;
-  --rail: #38383e;
-  --dots: #ffffff0c;
+  --stage: color-mix(in srgb, var(--night) 74%, black);
+  --stage-edge: color-mix(in srgb, var(--p5-accent) 27%, var(--night));
+  --p5-bg: var(--night);
+  --card: color-mix(in srgb, var(--night) 94%, white);
+  --subtle: color-mix(in srgb, var(--night) 89%, white);
+  --muted: color-mix(in srgb, var(--paper) 72%, var(--night));
+  --text: #f7f6fa;
+  --line: #ffffff20;
+  --rail: color-mix(in srgb, var(--night) 82%, white);
   --shadow: 0 5px 18px #0002;
-  --accent-ink: color-mix(in srgb, var(--p5-accent-bright) 76%, white);
+  --accent-ink: color-mix(in srgb, var(--p5-accent-bright) 75%, white);
   --online: #4be2af;
-  --offline: #ff596b;
-  --cpu: color-mix(in srgb, var(--p5-accent-bright) 84%, white);
-  --ram: #569bff;
-  --disk: #f3ae36;
+  --offline: #ff7581;
+  --warning: #ffbd4c;
+  --cpu: var(--p5-accent-bright);
+  --ram: var(--second);
+  --disk: var(--third);
+  --swap: var(--swap-ink, var(--online));
   --display: Anton, Impact, sans-serif;
   --page: min(1240px, 90%);
-  --radius: 14px;
   color-scheme: dark;
 }
-
 html[data-theme="light"] {
-  --p5-bg: #f4f2ef;
+  --p5-bg: var(--paper);
   --card: #fff;
-  --subtle: #f3f2f1;
-  --muted: #686872;
-  --text: #17171d;
-  --line: #27181c1c;
-  --rail: #eae9eb;
-  --dots: #2415190e;
+  --subtle: color-mix(in srgb, var(--paper) 95%, var(--night));
+  --muted: color-mix(in srgb, var(--night) 67%, white);
+  --text: var(--night);
+  --line: color-mix(in srgb, var(--night) 13%, transparent);
+  --rail: color-mix(in srgb, var(--night) 10%, white);
   --shadow: 0 6px 17px #3013210b, 0 1px 3px #2607180d;
-  --accent-ink: color-mix(in srgb, var(--p5-accent) 80%, #24040c);
-  --online: #008357;
-  --offline: #d71932;
-  --cpu: var(--p5-accent);
-  --ram: #3277e7;
-  --disk: #e18d10;
+  --accent-ink: var(--p5-accent-dark);
+  --online: #007752;
+  --offline: #c20e32;
+  --warning: #925306;
+  --cpu: color-mix(in srgb, var(--p5-accent-dark) 78%, var(--p5-accent));
+  --swap: var(--swap-paper, var(--online));
+  --ram: color-mix(in srgb, var(--second) 65%, var(--night));
+  --disk: color-mix(in srgb, var(--third) 65%, var(--night));
   color-scheme: light;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -81,10 +81,23 @@ svg { flex: none; }
 .p5-app-shell {
   display: flex;
   flex-direction: column;
-  min-height: 100svh;
+  position: relative; min-height: 100svh;
   isolation: isolate;
-  background: radial-gradient(circle, var(--dots) .85px, transparent 1px) 0 0 / 6px 6px;
 }
+/* Low-contrast printed stock behind the data. Leave configured photos visible. */
+.p5-app-shell::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  color: var(--accent-ink); opacity: .055;
+  background: var(--print); background-size: var(--print-size);
+}
+html[data-theme="light"] .p5-app-shell::after { opacity: .065; }
+html[data-bg-source="backend"] .p5-app-shell::after { opacity: .025; }
+.p5-emblem { width: 1em; height: 1em; overflow: visible; display: block; }
+.p5-brand-symbol {
+  width: 49px; height: 36px; flex: none; display: grid; place-items: center;
+  color: var(--p5-accent); transform: rotate(-7deg);
+}
+.p5-brand-symbol .p5-emblem { width: 36px; height: 36px; }
 html[data-bg-source="backend"] .p5-app-shell::before {
   content: ""; position: fixed; z-index: -1; inset: 0;
   background: var(--p5-bg-image) center / cover no-repeat;
@@ -99,10 +112,13 @@ html[data-bg-source="backend"] .p5-app-shell::before {
 .p5-icon-img.is-os { width: 16px; height: 16px; object-fit: contain; }
 .p5-icon-fallback { border: 1px solid currentColor; border-radius: 3px; padding: 1px 3px; font: 800 10px Inter, sans-serif; }
 
-/* The black strip stays legible above either paper color. */
+/* The dark header remains independent of the system color scheme. */
 .p5-header {
   position: sticky; top: 0; z-index: 20;
-  color: #fff; background: #0b0b0ef5;
+  color: #fff;
+  background: linear-gradient(110deg, var(--stage-edge), transparent min(420px,52%)),
+    color-mix(in srgb, var(--stage) 96%, transparent);
+  border-bottom: 2px solid var(--p5-accent);
   box-shadow: 0 1px 0 #ffffff1c;
   backdrop-filter: blur(18px);
 }
@@ -111,7 +127,6 @@ html[data-bg-source="backend"] .p5-app-shell::before {
 }
 .p5-header-inner { min-height: 67px; justify-content: space-between; gap: 18px; }
 .p5-brand { gap: 12px; min-width: 0; }
-.p5-brand img { flex: none; transform: rotate(-7deg); }
 .p5-brand h1 { font-size: 21px; font-weight: 900; letter-spacing: -.035em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .p5-header-actions { gap: 4px; flex: none; }
 .p5-ws-badge { color: #eee; font-size: 12px; font-weight: 600; gap: 10px; margin-right: 10px; padding-right: 21px; border-right: 1px solid #fff3; }
@@ -131,16 +146,16 @@ html[data-bg-source="backend"] .p5-app-shell::before {
 .p5-nav-admin > * { transform: skew(9deg); }
 .p5-nav-admin svg { width: 16px; height: 16px; stroke-width: 2.5; }
 .p5-nav-admin svg:first-child { display: none; }
-.p5-nav-admin, .p5-btn-primary { background: var(--p5-accent); color: #fff; }
-.p5-nav-admin:hover, .p5-btn-primary:hover { background: var(--p5-accent-bright); }
+.p5-nav-admin, .p5-btn-primary { background: var(--p5-accent); color: var(--on-accent); }
+.p5-nav-admin:hover, .p5-btn-primary:hover { background: var(--p5-accent-dark); color: white; }
 .p5-btn-ghost, .p5-icon-btn { color: var(--text); background: var(--card); border: 1px solid var(--line); }
 .p5-btn-ghost:hover, .p5-icon-btn:hover { background: var(--subtle); }
 
 .p5-footer { padding-block: 24px; display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; font-weight: 600; }
 .p5-footer a:hover { color: var(--accent-ink); }
 .p5-footer button, .p5-icon-btn { width: 33px; height: 33px; display: grid; place-items: center; border-radius: 50%; }
-.p5-footer button { border: 1px solid var(--line); background: var(--card); }
-.p5-footer button:hover { background: var(--p5-accent); }
+.p5-footer button { border: 1px solid var(--line); background: var(--card); color: var(--accent-ink); }
+.p5-footer button:hover { background: var(--p5-accent); color: var(--on-accent); }
 .p5-error-banner, .p5-empty-box, .p5-loading-box {
   margin: 24px auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 35px 24px; text-align: center; overflow-wrap: anywhere;
@@ -149,7 +164,7 @@ html[data-bg-source="backend"] .p5-app-shell::before {
 .p5-error-code { font: 19px var(--display); color: var(--accent-ink); margin-right: 12px; }
 .p5-empty-box .p5-btn { margin-top: 18px; }
 .p5-loading-box { display: grid; min-height: 233px; justify-items: center; align-content: center; gap: 12px; }
-.p5-loading-box img { animation: p5-pulse 1s ease-in-out alternate infinite; }
+.p5-loading-box .p5-emblem { font-size: 68px; color: var(--p5-accent); animation: p5-pulse 1s ease-in-out alternate infinite; }
 .p5-loading-box strong { font: 28px/1 var(--display); transform: skew(-10deg) rotate(-3deg); }
 .p5-loading-box span { font-size: 13px; color: var(--muted); }
 @keyframes p5-pulse { from { opacity: .4; } to { opacity: 1; } }
@@ -160,7 +175,8 @@ html[data-bg-source="backend"] .p5-app-shell::before {
   .p5-header-inner { min-height: 56px; gap: 7px; }
   .p5-brand { gap: 7px; }
   .p5-brand h1 { font-size: clamp(13px,3.65vw,16px); }
-  .p5-brand img { width: 32px; height: auto; }
+  .p5-brand-symbol, .p5-brand-symbol img { width: 32px; height: auto; }
+  .p5-brand-symbol .p5-emblem { width: 27px; height: 27px; }
   .p5-header-actions { gap: 0; }
   .p5-ws-badge { border: 0; margin-right: 8px; padding: 0; }
   .p5-ws-badge span, .p5-nav-admin span, .p5-nav-admin svg:last-child { display: none; }

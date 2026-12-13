@@ -27,7 +27,7 @@ html[data-theme="light"] :is(.p5-probes, .p5-loss-bands) {
 .p5-probe-metric svg.is-loss { height: 9px; opacity: .9; }
 .p5-probe-metric .is-good { color: var(--online); }
 .p5-probe-metric .is-bad { color: var(--offline); }
-.p5-probe-metric .is-warn { color: color-mix(in srgb,var(--disk) 76%,var(--text)); }
+.p5-probe-metric .is-warn { color: var(--warning); }
 .p5-probe-metric .p5-missing { color: var(--muted); }
 .p5-probe-metric strong, .p5-missing { min-width: 47px; margin-left: auto; text-align: right; }
 .p5-probe-metric:last-child strong { min-width: 38px; }

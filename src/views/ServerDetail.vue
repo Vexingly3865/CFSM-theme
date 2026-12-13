@@ -2,9 +2,12 @@
   <main class="p5-main p5-detail-page">
     <!-- Top Back Bar -->
     <div class="p5-detail-nav">
-      <button type="button" class="p5-btn p5-btn-ghost" @click="goBack">
-        ← {{ t('backToDashboard') }}
-      </button>
+      <div class="p5-detail-actions">
+        <button type="button" class="p5-btn p5-btn-ghost" @click="goBack">
+          ← {{ t('backToDashboard') }}
+        </button>
+        <CharacterSwitcher inline />
+      </div>
 
       <!-- Permitted History Time Ranges ONLY -->
       <div class="p5-range-bar" role="group" :aria-label="t('historyRange')">
@@ -296,7 +299,6 @@
     </template>
 
     <WsTimeoutModal
-      :character="serverCharacter"
       :visible="timeoutPrompt"
       :minutes="timeoutMinutesValue"
       @continue="resumeAfterTimeout"
@@ -308,6 +310,7 @@
 <script setup>
 import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import CharacterSwitcher from '../components/CharacterSwitcher.vue';
 import CharacterArt from '../components/CharacterArt.vue';
 import FlagOsIcon from '../components/FlagOsIcon.vue';
 import ServerName from '../components/ServerName.vue';
@@ -481,14 +484,14 @@ const computeSeries = computed(() => {
     {
       key: 'cpu',
       label: t('cpu'),
-      color: '#ec2843',
+      color: 'var(--cpu)',
       values: rows.map((r) => r._cpu),
       latestDisplay: last?._cpu !== null ? formatPercent(last._cpu, 1) : '--',
     },
     {
       key: 'ram',
       label: t('ram'),
-      color: '#2784ec',
+      color: 'var(--ram)',
       values: rows.map((r) => r._ramPct),
       latestDisplay: last?._ramPct !== null ? formatPercent(last._ramPct, 1) : '--',
     },
@@ -499,7 +502,7 @@ const computeSeries = computed(() => {
     list.push({
       key: 'swap',
       label: t('swap'),
-      color: '#08b086',
+      color: 'var(--swap)',
       values: rows.map((r) => r._swapPct),
       latestDisplay: last?._swapPct !== null ? formatPercent(last._swapPct, 1) : '--',
     });
@@ -515,14 +518,14 @@ const networkSeries = computed(() => {
     {
       key: 'net_out',
       label: t('charts.upload'),
-      color: '#ec2843',
+      color: 'var(--cpu)',
       values: rows.map((r) => r._netOut),
       latestDisplay: last?._netOut !== null ? formatSpeed(last._netOut) : '--',
     },
     {
       key: 'net_in',
       label: t('charts.download'),
-      color: '#08b086',
+      color: 'var(--ram)',
       values: rows.map((r) => r._netIn),
       latestDisplay: last?._netIn !== null ? formatSpeed(last._netIn) : '--',
     },
@@ -550,14 +553,14 @@ const diskIoSeries = computed(() => {
     {
       key: 'disk_read',
       label: t('read'),
-      color: '#2784ec',
+      color: 'var(--ram)',
       values: rows.map((r) => (r._diskIo ? r._diskIo.read : null)),
       latestDisplay: lastRead !== null ? formatSpeed(lastRead) : '--',
     },
     {
       key: 'disk_write',
       label: t('write'),
-      color: '#ec2843',
+      color: 'var(--cpu)',
       values: rows.map((r) => (r._diskIo ? r._diskIo.write : null)),
       latestDisplay: lastWrite !== null ? formatSpeed(lastWrite) : '--',
     },

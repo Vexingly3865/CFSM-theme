@@ -1,0 +1,164 @@
+/* Shared by the page root and the ten local samples in the theme picker.
+   --print is a background shorthand, tinted with the element's currentColor. */
+:root, [data-character="joker"] {
+  --p5-accent: #df102b;
+  --p5-accent-bright: #ff4255;
+  --p5-accent-dark: #ae0e29;
+  --on-accent: #fff;
+  --night: #111014;
+  --paper: #f6f2ef;
+  --second: #639fff;
+  --third: #ffc14d;
+  --radius: 14px;
+  --print: radial-gradient(circle, currentColor 1px, transparent 1.2px);
+  --print-size: 6px 6px;
+  --cut: polygon(0 10%,93% 0,91% 7%,100% 4%,94% 58%,99% 49%,93% 90%,8% 100%,10% 94%,1% 97%,4% 20%);
+}
+[data-character="panther"] {
+  --p5-accent: #d40b65;
+  --p5-accent-bright: #ff5ca6;
+  --p5-accent-dark: #a60c50;
+  --on-accent: #fff;
+  --night: #1b0c17;
+  --paper: #fff0f5;
+  --second: #c391ff;
+  --third: #ffb65d;
+  --radius: 21px;
+  --print:
+    radial-gradient(ellipse 2px 4px at 7px 12px, currentColor 86%, transparent),
+    radial-gradient(ellipse 4px 2px at 7px 12px, currentColor 86%, transparent),
+    radial-gradient(circle at 19px 25px, currentColor 1.5px, transparent 2px) 0 0;
+  --print-size: 24px 26px;
+  --cut: polygon(0 12%,88% 1%,100% 6%,95% 29%,100% 25%,93% 93%,7% 99%,0 88%,5% 65%,1% 67%);
+}
+/* Keep swap distinct from the turquoise CPU or memory series. */
+[data-character="fox"], [data-character="queen"], [data-character="oracle"] {
+  --swap-ink: #ff79bc;
+  --swap-paper: #c22474;
+}
+[data-character="fox"] {
+  --p5-accent: #234dcc;
+  --p5-accent-bright: #73a9ff;
+  --p5-accent-dark: #25409e;
+  --on-accent: #fff;
+  --night: #0c1227;
+  --paper: #edf2fe;
+  --second: #49dec9;
+  --third: #ff967b;
+  --radius: 5px;
+  --print:
+    repeating-radial-gradient(circle at 50% 100%, transparent 0 3px,currentColor 3.5px 4px,transparent 4.5px 6px);
+  --print-size: 32px 16px;
+  --cut: polygon(2% 9%,100% 1%,96% 11%,100% 9%,95% 20%,99% 18%,96% 82%,98% 87%,91% 89%,95% 93%,0 100%,3% 89%,1% 93%,5% 13%,0 17%);
+}
+[data-character="queen"] {
+  --p5-accent: #48dce5;
+  --p5-accent-bright: #89f4ff;
+  --p5-accent-dark: #006173;
+  --on-accent: #081c29;
+  --night: #0c151f;
+  --paper: #e8f2f5;
+  --second: #849bff;
+  --third: #ff915c;
+  --radius: 7px;
+  --print:
+    linear-gradient(30deg, currentColor 12%,transparent 12.6% 87%,currentColor 87.6%),
+    linear-gradient(-30deg,currentColor 12%,transparent 12.6% 87%,currentColor 87.6%);
+  --print-size: 16px 14px;
+  --cut: polygon(0 19%,7% 1%,100% 1%,100% 73%,92% 96%,2% 96%,2% 76%,0 76%);
+}
+[data-character="oracle"] {
+  --p5-accent: #94f63b;
+  --p5-accent-bright: #b1ff62;
+  --p5-accent-dark: #326608;
+  --on-accent: #0b1a15;
+  --night: #081813;
+  --paper: #eff8e9;
+  --second: #35dfec;
+  --third: #ff9345;
+  --radius: 4px;
+  --print:
+    linear-gradient(currentColor 1px,transparent 1px),
+    linear-gradient(90deg,currentColor 1px,transparent 1px),
+    radial-gradient(circle at 1px 1px,currentColor 1.8px,transparent 2px);
+  --print-size: 21px 21px;
+  --cut: polygon(0 5%,68% 5%,68% 0,87% 0,87% 5%,99% 5%,99% 60%,96% 60%,96% 72%,100% 72%,100% 94%,54% 94%,54% 100%,39% 100%,39% 94%,2% 94%,2% 48%,0 48%);
+}
+[data-character="skull"] {
+  --p5-accent: #ffda16;
+  --p5-accent-bright: #ffeb50;
+  --p5-accent-dark: #815600;
+  --on-accent: #18130a;
+  --night: #17140e;
+  --paper: #fcf6e5;
+  --second: #54c7ff;
+  --third: #ff7550;
+  --radius: 6px;
+  --print: repeating-linear-gradient(122deg,currentColor 0 2px,transparent 2px 7px,currentColor 7px 8px,transparent 8px 17px);
+  --print-size: auto;
+  --cut: polygon(1% 6%,73% 3%,70% 14%,99% 0,94% 28%,100% 24%,95% 94%,42% 97%,45% 87%,2% 100%,6% 59%,0 66%);
+}
+[data-character="mona"] {
+  --p5-accent: #139fff;
+  --p5-accent-bright: #5ec5ff;
+  --p5-accent-dark: #005695;
+  --on-accent: #081124;
+  --night: #08172a;
+  --paper: #ebf7ff;
+  --second: #ffd95e;
+  --third: #ff869c;
+  --radius: 23px;
+  --print:
+    radial-gradient(circle at 6px 6px,currentColor 2.5px,transparent 3px),
+    radial-gradient(circle at 16px 16px,currentColor 1.5px,transparent 2px);
+  --print-size: 20px 20px;
+  --cut: polygon(0 0,10% 7%,89% 7%,100% 0,98% 85%,91% 94%,9% 98%,2% 87%);
+}
+[data-character="crow"] {
+  --p5-accent: #edc58a;
+  --p5-accent-bright: #ffe4ac;
+  --p5-accent-dark: #794318;
+  --on-accent: #2b131c;
+  --night: #1a1016;
+  --paper: #f9f2e8;
+  --second: #ff677b;
+  --third: #9babff;
+  --radius: 3px;
+  --print:
+    linear-gradient(45deg,transparent 47%,currentColor 48% 52%,transparent 53%),
+    linear-gradient(-45deg,transparent 47%,currentColor 48% 52%,transparent 53%);
+  --print-size: 22px 22px;
+  --cut: polygon(0 48%,4% 2%,96% 2%,100% 48%,96% 96%,4% 96%);
+}
+[data-character="noir"] {
+  --p5-accent: #b490ff;
+  --p5-accent-bright: #d0aeff;
+  --p5-accent-dark: #65359b;
+  --on-accent: #200f36;
+  --night: #190e28;
+  --paper: #f5efff;
+  --second: #ff80af;
+  --third: #f8ce70;
+  --radius: 18px;
+  --print:
+    radial-gradient(circle,transparent 43%,currentColor 45% 50%,transparent 52%) 0 0,
+    radial-gradient(circle,transparent 43%,currentColor 45% 50%,transparent 52%) 12px 12px;
+  --print-size: 24px 24px;
+  --cut: polygon(0 18%,4% 16%,6% 4%,94% 4%,96% 16%,100% 18%,100% 82%,96% 84%,94% 96%,6% 96%,4% 84%,0 82%);
+}
+[data-character="violet"] {
+  --p5-accent: #ff7769;
+  --p5-accent-bright: #ff9488;
+  --p5-accent-dark: #a72a3f;
+  --on-accent: #270e21;
+  --night: #200f20;
+  --paper: #fff1ed;
+  --second: #b397ff;
+  --third: #6ae4cb;
+  --radius: 12px;
+  --print:
+    radial-gradient(ellipse 6px 3px at 7px 11px,currentColor 72%,transparent),
+    radial-gradient(ellipse 3px 6px at 22px 3px,currentColor 72%,transparent);
+  --print-size: 30px 23px;
+  --cut: polygon(0 0,51% 6%,100% 0,95% 48%,100% 96%,51% 90%,0 100%,5% 47%);
+}

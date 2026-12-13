@@ -1,17 +1,18 @@
 <template>
-  <div class="p5-switcher">
-    <button type="button" :aria-label="t('hero.previous')" :title="t('hero.previous')" @click="cycle(-1)">
+  <div class="p5-switcher" :class="{ 'is-inline': inline }">
+    <button v-if="!inline" type="button" :aria-label="t('hero.previous')" :title="t('hero.previous')" @click="cycle(-1)">
       <ChevronLeft />
     </button>
     <button type="button" class="p5-switcher-pick" aria-haspopup="dialog"
       :title="t('hero.choose')" :aria-label="t('hero.choose') + ' · ' + name + ' · ' + code" @click="openPicker">
+      <ThemeEmblem v-if="inline" />
       <span aria-live="polite">
         {{ code }}
-        <small v-if="lang === 'zh'">{{ name }}</small>
+        <small v-if="!inline && lang === 'zh'">{{ name }}</small>
       </span>
       <ChevronDown />
     </button>
-    <button type="button" :aria-label="t('hero.next')" :title="t('hero.next')" @click="cycle(1)">
+    <button v-if="!inline" type="button" :aria-label="t('hero.next')" :title="t('hero.next')" @click="cycle(1)">
       <ChevronRight />
     </button>
   </div>
@@ -21,7 +22,7 @@
     <div v-if="picking" class="p5-picker-body">
       <header>
         <div>
-          <div class="p5-drawer-kicker">PHANTOM THIEVES</div>
+          <div class="p5-drawer-kicker">{{ code }} · {{ t('themes.' + activeCharacter.id) }}</div>
           <h3 id="p5-picker-title">{{ t('hero.choose') }}</h3>
         </div>
         <button type="button" class="p5-icon-btn" :aria-label="t('drawer.close')" @click="picker.close()">
@@ -40,11 +41,13 @@
 <script setup>
 import { computed, nextTick, onDeactivated, ref } from 'vue';
 import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X } from '@lucide/vue';
+import ThemeEmblem from './ThemeEmblem.vue';
 import CharacterGrid from './CharacterGrid.vue';
 import { useI18n } from '../composables/useI18n.js';
 import { useTheme } from '../composables/useTheme.js';
 import { getCharacterById, P5_CHARACTER_LIST } from '../utils/p5Assets.js';
 
+defineProps({ inline: Boolean });
 const { t, lang } = useI18n();
 const { activeCharacter, hasTemporaryCharacter, setTemporaryCharacter, savedCharacter } = useTheme();
 const picker = ref(null);

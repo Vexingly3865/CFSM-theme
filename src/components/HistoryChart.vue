@@ -104,8 +104,8 @@
                 :cx="pt.x"
                 :cy="plotBottom - 3"
                 r="3"
-                fill="#E60012"
-                stroke="#FFFFFF"
+                fill="var(--offline)"
+                stroke="var(--card)"
                 stroke-width="1"
               />
             </g>
@@ -127,7 +127,7 @@
               :cy="dot.y"
               r="4"
               :fill="dot.color"
-              stroke="#0B0B0D"
+              stroke="var(--card)"
               stroke-width="1.5"
             />
           </g>

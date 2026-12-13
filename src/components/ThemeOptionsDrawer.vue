@@ -4,7 +4,7 @@
     <div class="p5-picker-body">
       <header>
         <div>
-          <div class="p5-drawer-kicker">PHANTOM THIEVES</div>
+          <div class="p5-drawer-kicker">{{ activeCharacter.codename }} · {{ t('themes.' + activeCharacter.id) }}</div>
           <h3 id="p5-default-title">{{ t('drawer.title') }}</h3>
         </div>
         <button type="button" class="p5-icon-btn" :aria-label="t('drawer.close')" :disabled="saving" @click="close">
@@ -26,7 +26,7 @@
 </template>
 
 <script setup>
-import { ref, watchEffect } from 'vue';
+import { onBeforeUnmount, ref, watchEffect } from 'vue';
 import { Check, X } from '@lucide/vue';
 import CharacterGrid from './CharacterGrid.vue';
 import { useI18n } from '../composables/useI18n.js';
@@ -35,7 +35,7 @@ import { useTheme } from '../composables/useTheme.js';
 const props = defineProps({ suspended: Boolean });
 const emit = defineEmits(['close']);
 const { t } = useI18n();
-const { savedCharacter, activeCharacter, persistThemeOptions } = useTheme();
+const { savedCharacter, activeCharacter, persistThemeOptions, previewDefaultCharacter } = useTheme();
 const draft = ref(activeCharacter.value.id);
 const panel = ref(null);
 const error = ref('');
@@ -48,6 +48,8 @@ watchEffect(() => {
   else panel.value?.showModal();
 });
 
+onBeforeUnmount(() => previewDefaultCharacter(null));
+
 function close() {
   if (saving.value) return;
   panel.value.close();
@@ -56,6 +58,7 @@ function close() {
 
 function choose(id) {
   draft.value = id;
+  previewDefaultCharacter(id);
   saved.value = false;
   error.value = '';
 }

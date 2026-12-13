@@ -12,9 +12,14 @@
 }
 .p5-asset-identity { flex: none; font-size: 15px; }
 .p5-wallet {
-  background: var(--p5-accent); color: white; transform: skew(-10deg) rotate(-4deg);
+  background: var(--p5-accent); color: var(--on-accent); transform: skew(-10deg) rotate(-4deg);
   box-shadow: 3px 3px 0 var(--text); border-radius: 6px; width: 36px; height: 36px;
   display: grid; place-items: center; margin-right: 6px;
+}
+.p5-asset-strip::before {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none; content: "";
+  color: var(--accent-ink); opacity: .13; background: var(--print); background-size: var(--print-size);
+  mask-image: linear-gradient(110deg,black,transparent 16%, transparent 93%,black);
 }
 .p5-wallet svg { transform: skew(10deg); stroke-width: 2.4; }
 .p5-asset-totals { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); }
@@ -26,7 +31,7 @@
 .p5-balance:first-child strong { color: var(--accent-ink); }
 .p5-asset-empty { color: var(--muted); font-size: 13px; flex: 1; }
 .p5-renewals { display: grid; gap: 2px; font-weight: 650; font-size: 12px; }
-.p5-renewals span:not(.is-overdue), .p5-ledger .is-due { color: color-mix(in srgb,var(--disk) 74%,var(--text)); }
+.p5-renewals span:not(.is-overdue), .p5-ledger .is-due { color: var(--warning); }
 .p5-assets .is-overdue { color: var(--offline); }
 .p5-asset-open { color: var(--accent-ink); flex: none; font-weight: 750; font-size: 13px; gap: 4px; }
 .p5-asset-open svg { stroke-width: 2.6; }
@@ -51,15 +56,15 @@
   display: flex; align-items: center; gap: 8px;
 }
 .p5-ledger-edit, .p5-book-tabs button[aria-pressed=true], .p5-ledger-order button[aria-pressed=true] {
-  color: #fff; background: var(--p5-accent);
+  color: var(--on-accent); background: var(--p5-accent);
 }
-.p5-ledger-edit:hover { background: var(--p5-accent-bright); }
+.p5-ledger-edit:hover { background: var(--p5-accent-dark); color: white; }
 .p5-asset-status { color: var(--online); font-size: 13px; padding-bottom: 8px; }
 .p5-ledger-totals {
   color: white; padding: 5px 8px; background:
-    linear-gradient(115deg, #b60929 0%, #771027 21%, transparent 40%),
-    radial-gradient(#ffffff10 1px, transparent 1px) 0 0 / 5px 5px, #16151b;
-  border-radius: 10px; border-block: 2px solid #19181d;
+    linear-gradient(115deg, var(--p5-accent-dark) 0%, var(--stage-edge) 22%, transparent 44%),
+    radial-gradient(#ffffff10 1px, transparent 1px) 0 0 / 5px 5px, var(--stage);
+  border-radius: var(--radius); border-top: 3px solid var(--p5-accent);
 }
 .p5-ledger-summary { display: grid; grid-template-columns: 1.25fr repeat(2,1fr); padding: 2px 0; }
 .p5-ledger-summary:has(.is-surcharge,.is-discount,:nth-child(4)) { grid-template-columns: 1.25fr repeat(3,1fr); }

@@ -1,8 +1,7 @@
-import { ref, computed, readonly, shallowRef } from 'vue';
+import { ref, computed, readonly, shallowRef, watch } from 'vue';
 import { saveThemeOptions } from '../utils/api.js';
 import { getPrimaryApiBase } from '../utils/config.js';
 import { getCharacterById } from '../utils/p5Assets.js';
-import metaverse from '../assets/p5/bg-metaverse.svg';
 
 // The Worker replaces the whole object. Both editors must merge into the
 // latest successful snapshot, including options belonging to other themes.
@@ -33,8 +32,24 @@ function syncAdminTabs(config) {
 }
 const savedCharacter = ref('joker');
 const temporaryCharacterId = ref(null);
-const hasTemporaryCharacter = computed(() => temporaryCharacterId.value !== null);
-const activeCharacter = computed(() => getCharacterById(temporaryCharacterId.value ?? savedCharacter.value));
+// The admin picker can preview a draft without replacing a visitor's temporary choice.
+const draftCharacterId = ref(null);
+const hasTemporaryCharacter = computed(() =>
+  temporaryCharacterId.value !== null && temporaryCharacterId.value !== savedCharacter.value
+);
+const activeCharacter = computed(() => getCharacterById(
+  draftCharacterId.value ?? temporaryCharacterId.value ?? savedCharacter.value
+));
+
+function previewDefaultCharacter(id) {
+  draftCharacterId.value = id == null ? null : getCharacterById(id).id;
+}
+
+// Single root handles both router views, native dialogs and SVG charts without
+// remounting the dashboard, reloading any metrics or resetting active filters.
+watch(() => activeCharacter.value.id, id => {
+  if (typeof document !== 'undefined') document.documentElement.setAttribute('data-character', id);
+}, { flush: 'sync' });
 
 function setTemporaryCharacter(id) {
   if (id == null || id === savedCharacter.value) {
@@ -80,8 +95,9 @@ export function applyDomTheme() {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.setAttribute('data-theme', resolvedMode.value);
-  const bg = backendBackgroundImage.value || metaverse;
-  root.style.setProperty('--p5-bg-image', `url("${bg.replace(/"/g, '%22')}")`);
+  root.setAttribute('data-character', activeCharacter.value.id);
+  const bg = backendBackgroundImage.value;
+  root.style.setProperty('--p5-bg-image', bg ? `url("${bg.replace(/"/g, '%22')}")` : 'none');
   root.setAttribute('data-bg-source', backendBackgroundImage.value ? 'backend' : 'p5-builtin');
 }
 
@@ -102,6 +118,7 @@ export function initThemeFromConfig(sysConfig) {
   syncAdminTabs(sysConfig);
   savedCharacter.value = getCharacterById(storedOptions.value.heroCharacter).id;
   temporaryCharacterId.value = null;
+  draftCharacterId.value = null;
   applyDomTheme();
 }
 
@@ -135,10 +152,11 @@ export function persistAssetOptions(patch) {
 }
 
 export async function persistThemeOptions(id) {
-  if (getCharacterById(id).id !== id) throw new Error('Invalid cover character');
+  if (getCharacterById(id).id !== id) throw new Error('Invalid theme character');
   await savePatch({ heroCharacter: id });
   savedCharacter.value = getCharacterById(storedOptions.value.heroCharacter).id;
   temporaryCharacterId.value = null;
+  draftCharacterId.value = null;
 }
 
 export function useTheme() {
@@ -149,6 +167,7 @@ export function useTheme() {
     activeCharacter,
     hasTemporaryCharacter,
     setTemporaryCharacter,
+    previewDefaultCharacter,
     resolvedMode,
     backgroundImage: readonly(backendBackgroundImage),
     initThemeFromConfig,

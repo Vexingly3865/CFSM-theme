@@ -1,19 +1,16 @@
 <template>
   <section class="p5-hero" :aria-label="t('overview')" :class="{ 'has-poster': poster }">
-    <img v-if="poster" :src="JOKER_BANNER" class="p5-poster" alt="" fetchpriority="high" />
+    <img v-if="poster" :src="JOKER_BANNER" class="p5-poster" alt="" fetchpriority="high" @error="imageError = true" />
     <div v-else class="p5-hero-photo">
       <CharacterArt :character="activeCharacter" />
     </div>
+    <div class="p5-hero-print" aria-hidden="true"><ThemeEmblem /></div>
     <div class="p5-wrap p5-hero-inner">
       <div class="p5-hero-copy">
-        <h2><Activity :size="18" /> {{ t('overview') }}</h2>
+        <h2><Activity :size="18" /> {{ t('overview') }} <span>{{ t('themes.' + activeCharacter.id) }}</span></h2>
         <div class="p5-masthead" aria-hidden="true">
           <span>PHANTOM</span><span>MONITOR</span>
-          <svg viewBox="0 0 104 105" fill="none" focusable="false">
-            <path d="M30 8 56 34 100 17 76 52 99 72 63 68 42 100 43 66 3 61 38 43Z" fill="#09090a" stroke="#09090a" stroke-width="7"/>
-            <path d="M28 3 55 30 99 13 75 47 98 68 64 64 43 97 42 63 1 58 37 39Z" fill="#fffaf3"/>
-            <path d="m40 23 13 15 28-11-16 22 15 11-20-3-11 19 1-21-24-1 20-10Z" fill="var(--p5-accent)"/>
-          </svg>
+          <ThemeEmblem sticker />
         </div>
         <div class="p5-summary" role="group" :aria-label="t('statusFilter')">
           <button v-for="metric in metrics" :key="metric.id" type="button"
@@ -37,12 +34,13 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Activity, Server, Radio, WifiOff } from '@lucide/vue';
 import { JOKER_BANNER } from '../utils/p5Assets.js';
 import { useTheme } from '../composables/useTheme.js';
 import { useI18n } from '../composables/useI18n.js';
 import CharacterArt from './CharacterArt.vue';
+import ThemeEmblem from './ThemeEmblem.vue';
 import CharacterSwitcher from './CharacterSwitcher.vue';
 
 defineProps({
@@ -58,5 +56,7 @@ const metrics = [
 ];
 const { backgroundImage, activeCharacter } = useTheme();
 const { t } = useI18n();
+const imageError = ref(false);
+watch(activeCharacter, () => { imageError.value = false; });
 const poster = computed(() => activeCharacter.value.id === 'joker' && !backgroundImage.value);
 </script>

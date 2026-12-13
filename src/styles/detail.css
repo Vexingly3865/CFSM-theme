@@ -1,26 +1,33 @@
-.p5-detail-nav, .p5-range-bar, .p5-dossier-top, .p5-dossier-ident, .p5-dossier-tags,
+.p5-detail-nav, .p5-detail-actions, .p5-range-bar, .p5-dossier-top, .p5-dossier-ident, .p5-dossier-tags,
 .p5-chart-head, .p5-chart-title-wrap, .p5-chart-legend, .p5-legend-btn, .p5-tooltip-row, .p5-gpu-head, .p5-gpu-row {
   display: flex; gap: 10px; align-items: center;
 }
 .p5-detail-nav { justify-content: space-between; margin-block: 22px; flex-wrap: wrap; }
+.p5-detail-actions { gap: 16px; }
 .p5-range-bar { gap: 4px; overflow-x: auto; max-width: 100%; scrollbar-width: thin; padding: 4px; border: 1px solid var(--line); background: var(--card); border-radius: 10px; }
 .p5-range-btn { border-radius: 6px; padding: 7px 13px; font-size: 12px; font-weight: 650; white-space: nowrap; }
 .p5-range-btn:hover { background: var(--subtle); }
-.p5-range-btn.is-active { background: var(--p5-accent); color: white; }
+.p5-range-btn.is-active { background: var(--p5-accent); color: var(--on-accent); }
 .p5-dossier, .p5-chart-card, .p5-gpu-section {
   background: var(--card); box-shadow: var(--shadow); overflow: hidden; border-radius: var(--radius); border: 1px solid var(--line);
 }
 .p5-dossier { position: relative; margin-bottom: 22px; }
 .p5-dossier-top {
   min-height: 140px; position: relative; z-index: 1; padding: 25px 4%;
-  background: linear-gradient(104deg,#0c0c0f 17%,#111115ef 43%,transparent 67%);
+  background: linear-gradient(104deg,var(--stage) 7%,var(--stage-edge) 42%,transparent 67%);
+  border-bottom: 3px solid var(--p5-accent);
   color: white; gap: 22px;
 }
-.p5-dossier-standee { background: #101013; position: absolute; right: 0; top: 0; width: 100%; height: 140px; }
+.p5-dossier-top::before {
+  position: absolute; content: ""; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--print); background-size: var(--print-size); color: var(--p5-accent-bright);
+  mask-image: linear-gradient(105deg,transparent,black 45%,transparent 65%); opacity: .2;
+}
+.p5-dossier-standee { background: var(--stage); position: absolute; right: 0; top: 0; width: 100%; height: 140px; }
 .p5-dossier-standee .p5-art { margin-left: auto; width: 55%; }
 .p5-dossier-char-code {
   position: absolute; right: 16px; bottom: 17px; padding: 2px 18px;
-  transform: skew(-10deg) rotate(-5deg); background: #0b0b0d; color: white;
+  transform: skew(-10deg) rotate(-5deg); background: var(--stage); color: white;
   font: 20px var(--display); letter-spacing: .05em; box-shadow: 3px 3px 0 var(--p5-accent);
 }
 .p5-dossier-ident { max-width: 49%; gap: 12px; }
@@ -44,7 +51,7 @@
 .p5-chart-head { flex-wrap: wrap; justify-content: space-between; margin-bottom: 20px; }
 .p5-chart-title { font-size: 15px; font-weight: 760; }
 .p5-chart-tag, .p5-gpu-id {
-  font: 14px var(--display); padding: 2px 8px; color: white;
+  font: 14px var(--display); padding: 2px 8px; color: var(--on-accent);
   background: var(--p5-accent); transform: skew(-10deg); border-radius: 3px;
 }
 .p5-chart-legend { gap: 4px; flex-wrap: wrap; }
@@ -57,7 +64,7 @@
 .p5-crosshair { stroke: var(--muted); stroke-dasharray: 3 3; }
 .p5-chart-tooltip {
   position: absolute; z-index: 1; pointer-events: none; padding: 12px; min-width: 150px;
-  background: #121217f5; color: white; font-size: 12px; border-radius: 8px; box-shadow: 0 6px 16px #0002;
+  background: var(--stage); border-top: 2px solid var(--p5-accent); color: white; font-size: 12px; border-radius: 8px; box-shadow: 0 6px 16px #0002;
 }
 .p5-tooltip-time { color: #c4c4cb; }
 .p5-tooltip-name { flex: 1; overflow-wrap: anywhere; }
@@ -91,8 +98,13 @@
   .p5-chart-head { margin-bottom: 10px; }
 }
 @media (max-width: 630px) {
+  .p5-detail-actions { width: 100%; justify-content: space-between; gap: 6px; }
   .p5-range-bar { width: 100%; flex-wrap: wrap; }
   .p5-range-btn { flex: 1 0 calc(20% - 4px); min-height: 36px; font-size: clamp(11px,3.1vw,13px); padding: 0 2px; }
   .p5-spec-v .p5-rate { display: block; }
   .p5-spec-v .p5-separator { display: none; }
+}
+@media (max-width: 380px) {
+  .p5-detail-actions .p5-btn { font-size: 12px; padding-inline: 8px; }
+  .p5-detail-actions .p5-switcher-pick { padding-inline: 7px; }
 }

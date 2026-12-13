@@ -2,7 +2,10 @@
   <header class="p5-header">
     <div class="p5-wrap p5-header-inner">
       <RouterLink class="p5-brand" to="/" :title="sysConfig.site_title">
-        <img :src="mask" alt="" width="49" height="36" />
+        <span class="p5-brand-symbol">
+          <img v-if="activeCharacter.id === 'joker'" :src="mask" alt="" width="49" height="36" />
+          <ThemeEmblem v-else sticker />
+        </span>
         <h1>{{ sysConfig.site_title || 'CF Server Monitor' }}</h1>
       </RouterLink>
       <div class="p5-header-actions">
@@ -27,6 +30,7 @@
 </template>
 
 <script setup>
+import ThemeEmblem from './ThemeEmblem.vue';
 import { computed } from 'vue';
 import { Languages, Sun, Moon, Settings, UserRound, ArrowUpRight } from '@lucide/vue';
 import { useConfig } from '../composables/useConfig.js';
@@ -38,7 +42,7 @@ import { PHANTOM_EMBLEM_URL as mask } from '../utils/p5Assets.js';
 const props = defineProps({ wsState: { type: String, default: 'disconnected' } });
 defineEmits(['open-theme-drawer']);
 const { sysConfig } = useConfig();
-const { resolvedMode, toggleColorScheme } = useTheme();
+const { resolvedMode, toggleColorScheme, activeCharacter } = useTheme();
 const { lang, setLanguage, t } = useI18n();
 const adminUrl = getAdminUrl();
 const wsLabel = computed(() => t({
