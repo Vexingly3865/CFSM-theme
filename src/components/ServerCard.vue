@@ -9,7 +9,7 @@
               <i class="p5-dot" />{{ view.online ? t('statusOnline') : t('statusOffline') }}
             </span>
             <span v-if="view.group" class="p5-card-group" :title="view.group">{{ view.group }}</span>
-            <span v-if="priceText" class="p5-price" :title="priceText">{{ priceText }}</span>
+            <span v-if="priceText" class="p5-price" :title="priceHint">{{ priceText }}</span>
           </div>
           <div class="p5-card-title">
             <FlagOsIcon v-if="view.flagUrl" :src="view.flagUrl" :fallback-text="view.countryCode"
@@ -73,9 +73,13 @@
         :sys-config="view.probeConfig" :live="view.probes" />
       <div class="p5-card-meta" v-if="layoutMode === 'grid'">
         <span v-if="view.region" :title="view.region"><MapPin />{{ view.region }}</span>
-        <span v-else-if="!view.ipv4 && !view.ipv6 && !view.swapTotal">{{ t('nodeDetails') }}</span>
+        <span v-else-if="!view.ipv4 && !view.ipv6 && !view.swapTotal && !purchase">{{ t('nodeDetails') }}</span>
         <span v-if="view.ipv4">IPv4</span><span v-if="view.ipv6">IPv6</span>
         <span v-if="view.swapTotal">Swap {{ formatPercent(view.swapPercent, 0) }}</span>
+        <span v-if="purchase?.paidCny != null" class="p5-card-paid tabular-nums" :title="purchaseHint">{{ t('assets.paidBadge', { v: formatMoney(purchase.paidCny) }) }}</span>
+        <span v-if="purchase?.amount" class="p5-card-premium tabular-nums" :class="purchase.amount > 0 ? 'is-surcharge' : 'is-discount'" :title="purchaseHint">
+          {{ t(purchase.amount > 0 ? 'assets.premiumBadge' : 'assets.discountBadge', { v: signedMoney(purchase.amount) }) }}
+        </span>
       </div>
       <span class="p5-open-detail" aria-hidden="true"><ArrowUpRight /></span>
     </div>
@@ -90,8 +94,11 @@ import ServerName from './ServerName.vue';
 import NodePortrait from './NodePortrait.vue';
 import SparklineMini from './SparklineMini.vue';
 import { useI18n } from '../composables/useI18n.js';
+import { useTheme } from '../composables/useTheme.js';
 import { getApiBases } from '../utils/config.js';
 import { getServerCharacter } from '../utils/serverCharacters.js';
+import { assetKey, readEntry } from '../utils/assetLedger.js';
+import { formatMoney, signedMoney } from '../utils/billing.js';
 import { formatBytes, formatMB, formatPercent, formatPrice, formatSpeed, formatUptime } from '../utils/format.js';
 import { formatQuotaPercent, formatResetDate, formatResetShort, quotaLevel } from '../utils/traffic.js';
 
@@ -101,6 +108,7 @@ const props = defineProps({
   layoutMode: { type: String, default: 'grid' },
 });
 const { lang, t } = useI18n();
+const { storedOptions } = useTheme();
 const detail = computed(() => {
   const query = {};
   if (getApiBases().length > 1) query.base = String(props.view.baseIndex);
@@ -108,6 +116,21 @@ const detail = computed(() => {
   return { name: 'server-detail', params: { id: props.view.id }, query };
 });
 const priceText = computed(() => formatPrice(props.view.price, props.view.billingCycle, props.view.currency, lang.value));
+const purchase = computed(() => {
+  if (!props.view.allowPrice) return null;
+  const premiums = storedOptions.value.costPremiums;
+  const key = assetKey(props.view);
+  return premiums && Object.hasOwn(premiums, key) ? readEntry(premiums[key]) : null;
+});
+const purchaseHint = computed(() => {
+  const p = purchase.value;
+  if (!p) return '';
+  const parts = [];
+  if (p.paidCny != null) parts.push(`${t('assets.paidShort')} ${formatMoney(p.paidCny)}${p.acquiredAt ? ` (${p.acquiredAt})` : ''}`);
+  if (p.amount) parts.push(`${t('assets.premium')} ${signedMoney(p.amount)}`);
+  return parts.join(' · ');
+});
+const priceHint = computed(() => [priceText.value, purchaseHint.value].filter(Boolean).join(' · '));
 const quota = computed(() => (props.view.showTraffic ? props.view.trafficQuota : null));
 const quotaHint = computed(() => {
   const q = quota.value;

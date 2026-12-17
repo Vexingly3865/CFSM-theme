@@ -235,7 +235,7 @@ export function mergeIncrementalSample(target, rawSample) {
  * Compute normalized display metrics for a server card or detail header.
  */
 export function useServerCardData(serverRef, nowMsRef) {
-  function getView(server, nowMs = Date.now(), display = server?.sysConfig) {
+  function getView(server, nowMs = Date.now(), display = server?.sysConfig, isAuthorized = false) {
     if (!server) return null;
 
     const lastUpdatedMs = server.last_updated_ms || normalizeTimestampMs(server.last_updated);
@@ -317,6 +317,9 @@ export function useServerCardData(serverRef, nowMsRef) {
     const osName = String(server.os || server.os_name || server.platform || '');
     const osIcon = resolveOsIconUrl(server.os_icon || osName);
 
+    const allowPrice = isAuthorized === true;
+    const allowExpiry = display?.show_expire === true || (isAuthorized === true && display?.show_expire !== false);
+
     return {
       id: server.id,
       uid: server._uid || `0:${server.id}`,
@@ -362,16 +365,16 @@ export function useServerCardData(serverRef, nowMsRef) {
       ipv6: parseBoolFlag(server.ip_v6),
       isHidden: parseBoolFlag(server.is_hidden),
       weight: toFiniteNumber(server.sort_order, 0),
-      allowPrice: display?.show_price === true,
-      allowExpiry: display?.show_expire === true,
-      autoRenewal: display?.show_expire === true && parseBoolFlag(server.auto_renewal),
+      allowPrice,
+      allowExpiry,
+      autoRenewal: allowExpiry && parseBoolFlag(server.auto_renewal),
       showProbes: display?.show_three_net_details === true,
       showTraffic: display?.show_tf !== false,
       trafficQuota: summarizeTraffic(server, nowMs),
-      price: display?.show_price === true ? server.price : '',
+      price: allowPrice ? (server.price ?? '') : '',
       billingCycle: server.billing_cycle || server.cycle || '',
       currency: server.currency || '',
-      expireTime: display?.show_expire === true ? server.expire_date || server.expire_time || server.expired_at || server.due_date || '' : '',
+      expireTime: allowExpiry ? server.expire_date || server.expire_time || server.expired_at || server.due_date || '' : '',
       pingWindow: Array.isArray(server.ping) ? server.ping : [],
       lossWindow: Array.isArray(server.loss) ? server.loss : [],
       probes: server._probes,

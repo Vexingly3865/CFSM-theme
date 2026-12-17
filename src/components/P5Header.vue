@@ -20,6 +20,13 @@
         <button type="button" class="p5-nav-btn" :title="resolvedMode === 'dark' ? t('modeLight') : t('modeDark')" @click="toggleColorScheme">
           <Sun v-if="resolvedMode === 'dark'" /><Moon v-else />
         </button>
+        <button v-if="sysConfig.authorization" type="button" class="p5-nav-btn"
+          :class="{ 'is-active': showBilling }" :aria-pressed="showBilling"
+          :title="t(showBilling ? 'hideBilling' : 'showBilling')"
+          :aria-label="t(showBilling ? 'hideBilling' : 'showBilling')"
+          @click="toggleAdminBilling">
+          <Wallet />
+        </button>
         <button v-if="sysConfig.authorization" type="button" class="p5-nav-btn" :title="t('themeSettings')" @click="$emit('open-theme-drawer')">
           <Settings />
         </button>
@@ -34,7 +41,7 @@
 <script setup>
 import ThemeEmblem from './ThemeEmblem.vue';
 import { computed } from 'vue';
-import { Languages, Sun, Moon, Pause, Play, Settings, UserRound, ArrowUpRight } from '@lucide/vue';
+import { Languages, Sun, Moon, Pause, Play, Settings, UserRound, ArrowUpRight, Wallet } from '@lucide/vue';
 import { useConfig } from '../composables/useConfig.js';
 import { useTheme } from '../composables/useTheme.js';
 import { useI18n } from '../composables/useI18n.js';
@@ -46,7 +53,7 @@ const props = defineProps({
   canToggle: Boolean,
 });
 defineEmits(['open-theme-drawer', 'toggle-live']);
-const { sysConfig } = useConfig();
+const { sysConfig, showBilling, toggleAdminBilling } = useConfig();
 const { resolvedMode, toggleColorScheme, activeCharacter } = useTheme();
 const { lang, setLanguage, t } = useI18n();
 const adminUrl = getAdminUrl();

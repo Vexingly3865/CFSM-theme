@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { formatPrice } from '../src/utils/billing.js';
 import { summarizeAssets } from '../src/utils/assetLedger.js';
 import { getNetChannelDefs } from '../src/utils/format.js';
-import { getDisplayConfig, rememberDisplayConfig } from '../src/composables/useConfig.js';
+import { getDisplayConfig, rememberDisplayConfig, useConfig } from '../src/composables/useConfig.js';
 import { buildProbeLines, lossGradient, readProbeValue } from '../src/utils/probes.js';
 import { mergeIncrementalSample, normalizeServerRecord, useServerCardData } from '../src/composables/useServerCardData.js';
 
@@ -109,27 +109,35 @@ test('incremental updates preserve sparse fields and never invent missing histor
   assert.equal(unexpected._probes, cpu._probes);
 });
 
-test('direct detail links hide billing by default and reuse only their own site settings', () => {
+test('prices require login while direct detail links still isolate expiry settings per site', () => {
   const { getView } = useServerCardData();
   const raw = normalizeServerRecord({ id: 3, price: '55', auto_renewal: '1', expire_date: '2027-02-01',
     sysConfig: { long_history_points: 100 } });
-  const detail = (index, flags = raw.sysConfig) => getView(raw, today, getDisplayConfig(index, flags));
-  assert.equal(detail(0).price, '');
-  assert.equal(detail(0).expireTime, '');
-  assert.equal(detail(0).autoRenewal, false);
-  assert.equal(detail(0, { show_price: true }).price, '55');
-  assert.equal(detail(0, { show_expire: true }).expireTime, '2027-02-01');
+  const guest = (index, flags = raw.sysConfig) => getView(raw, today, getDisplayConfig(index, flags), false);
+  const admin = (index, flags = raw.sysConfig) => getView(raw, today, getDisplayConfig(index, flags), true);
+  assert.equal(guest(0).price, '');
+  assert.equal(guest(0).allowPrice, false);
+  assert.equal(guest(0).expireTime, '');
+  assert.equal(guest(0).autoRenewal, false);
+  assert.equal(guest(0, { show_price: true }).price, '');
+  assert.equal(guest(0, { show_expire: true }).expireTime, '2027-02-01');
+  assert.equal(admin(0).price, '55');
+  assert.equal(admin(0).allowPrice, true);
+  assert.equal(admin(0, { show_price: false }).price, '55');
+  assert.equal(admin(0, { show_expire: false }).expireTime, '');
   rememberDisplayConfig(1, { show_price: true, show_expire: false });
   rememberDisplayConfig(2, { show_price: false, show_expire: true });
-  assert.equal(detail(1).price, '55');
-  assert.equal(detail(1).expireTime, '');
-  assert.equal(detail(2).price, '');
-  assert.equal(detail(2).autoRenewal, true);
-  assert.equal(detail(3).price, '');
-  assert.equal(detail(3).expireTime, '');
+  assert.equal(guest(1).price, '');
+  assert.equal(guest(1).expireTime, '');
+  assert.equal(admin(1).price, '55');
+  assert.equal(admin(1).expireTime, '');
+  assert.equal(guest(2).price, '');
+  assert.equal(guest(2).autoRenewal, true);
+  assert.equal(guest(3).price, '');
+  assert.equal(guest(3).expireTime, '');
 });
 
-test('backend visibility and disabled probes take precedence over raw values', () => {
+test('backend visibility and disabled probes take precedence over raw values for guests', () => {
   const { getView } = useServerCardData();
   const raw = normalizeServerRecord({ id: 'a', price: '99', expire_date: '2027-01-05', auto_renewal: '1',
     ping: [{ ct: 42 }], sysConfig: { show_three_net_details: false, show_price: false, show_expire: false } });
@@ -139,4 +147,23 @@ test('backend visibility and disabled probes take precedence over raw values', (
   assert.equal(view.autoRenewal, false);
   assert.equal(view.showProbes, false);
   assert.equal(mergeIncrementalSample(raw, { payload: { ping_ct: 44 } }).ping.length, 1);
+});
+
+test('admin billing toggle stays off for guests and defaults hidden for admins', () => {
+  const { sysConfig, showBilling, toggleAdminBilling } = useConfig();
+  const prevAuth = sysConfig.authorization;
+  try {
+    sysConfig.authorization = false;
+    assert.equal(showBilling.value, false);
+    toggleAdminBilling();
+    assert.equal(showBilling.value, false);
+    sysConfig.authorization = true;
+    assert.equal(showBilling.value, false);
+    toggleAdminBilling();
+    assert.equal(showBilling.value, true);
+    toggleAdminBilling();
+    assert.equal(showBilling.value, false);
+  } finally {
+    sysConfig.authorization = prevAuth;
+  }
 });

@@ -227,6 +227,22 @@
               <template v-if="serverView.autoRenewal"> ({{ t('detail.autoRenew') }})</template>
             </span>
           </div>
+          <div v-if="purchaseInfo?.entry?.paidCny != null" class="p5-spec-item">
+            <span class="p5-spec-k">{{ t('assets.paidShort') }}</span>
+            <span class="p5-spec-v tabular-nums">
+              {{ formatMoney(purchaseInfo.entry.paidCny) }}
+              <small v-if="purchaseInfo.entry.acquiredAt" class="p5-spec-sub">{{ purchaseInfo.entry.acquiredAt }}</small>
+            </span>
+          </div>
+          <div v-if="purchaseInfo" class="p5-spec-item">
+            <span class="p5-spec-k">{{ t('assets.premium') }}</span>
+            <span class="p5-spec-v tabular-nums" :class="purchaseInfo.premium > 0 ? 'is-surcharge' : purchaseInfo.premium < 0 ? 'is-discount' : ''">
+              {{ signedMoney(purchaseInfo.premium) }}
+              <small v-if="purchaseInfo.amortMonths" class="p5-spec-sub">
+                {{ t('assets.premiumMonthly') }} {{ signedMoney(purchaseInfo.premiumMonthly) }}
+              </small>
+            </span>
+          </div>
           <div class="p5-spec-item">
             <span class="p5-spec-k">{{ t('detail.lastUpdated') }}</span>
             <span class="p5-spec-v tabular-nums">
@@ -371,8 +387,11 @@ import {
   normalizeTimestampMs,
   parseGpuInfo,
 } from '../utils/format.js';
-import { getDisplayConfig } from '../composables/useConfig.js';
+import { getDisplayConfig, useConfig } from '../composables/useConfig.js';
+import { useTheme } from '../composables/useTheme.js';
 import { useI18n } from '../composables/useI18n.js';
+import { assetKey, premiumBreakdown, readEntry } from '../utils/assetLedger.js';
+import { calendarDay, formatMoney, parseDay, signedMoney } from '../utils/billing.js';
 import {
   extractDiskIo,
   extractSampleMetrics,
@@ -388,6 +407,8 @@ const MAX_LIVE_HISTORY_POINTS = 360;
 const route = useRoute();
 const router = useRouter();
 const { lang, t } = useI18n();
+const { showBilling } = useConfig();
+const { storedOptions } = useTheme();
 const { getView } = useServerCardData();
 
 const loading = ref(true);
@@ -412,10 +433,21 @@ const serverCharacter = computed(() =>
 const displayConfig = computed(() => getDisplayConfig(currentBase.value.index, rawServer.value?.sysConfig));
 const serverView = computed(() => {
   if (!rawServer.value) return null;
-  return getView(rawServer.value, Date.now(), displayConfig.value);
+  return getView(rawServer.value, Date.now(), displayConfig.value, showBilling.value);
 });
 
 const quota = computed(() => (serverView.value?.showTraffic ? serverView.value.trafficQuota : null));
+
+const purchaseInfo = computed(() => {
+  const v = serverView.value;
+  if (!v?.allowPrice) return null;
+  const premiums = storedOptions.value.costPremiums;
+  const key = assetKey(v);
+  const entry = premiums && Object.hasOwn(premiums, key) ? readEntry(premiums[key]) : null;
+  if (!entry) return null;
+  const expiry = v.allowExpiry ? parseDay(v.expireTime) : null;
+  return { entry, ...premiumBreakdown(entry, expiry, calendarDay()) };
+});
 
 const priceText = computed(() => {
   if (!serverView.value) return null;

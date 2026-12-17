@@ -91,7 +91,6 @@
         </button>
       </template>
       <div v-else class="p5-book-prefs">
-        <label class="p5-book-check"><input type="checkbox" v-model="prefs.showCostSummary" />{{ a('publish') }}</label>
         <label class="p5-book-check"><input type="checkbox" v-model="prefs.showAssetOverview" />{{ a('overview') }}</label>
         <label class="p5-book-check" v-if="report.hasPrice"><input type="checkbox" v-model="prefs.showAssetRating" />{{ a('rating') }}</label>
         <label v-if="report.hasExpiry">{{ a('noticeDays') }}

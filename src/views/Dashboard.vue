@@ -3,7 +3,7 @@
     <div class="p5-wrap">
       <NodeOverview :stats="stats" :selected="selectedStatus"
         :loading="loading || !!loadError" @filter="selectedStatus = $event" />
-      <NodeAssets v-if="!loadError && assetViews.length" :nodes="assetViews" />
+      <NodeAssets v-if="showBilling && !loadError && assetViews.length" :nodes="assetViews" />
       <section class="p5-toolbar">
         <nav class="p5-group-tabs" :aria-label="t('groups')">
           <button v-for="grp in groupTabs" :key="grp.key" type="button" class="p5-tab-btn"
@@ -54,7 +54,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, shallowRef, computed, onActivated, onDeactivated, onBeforeUnmount } from 'vue';
+import { ref, reactive, shallowRef, computed, watch, onActivated, onDeactivated, onBeforeUnmount } from 'vue';
 import { LayoutGrid, List, Search, X } from '@lucide/vue';
 import ServerCard from '../components/ServerCard.vue';
 import NodeOverview from '../components/NodeOverview.vue';
@@ -63,7 +63,7 @@ import { getServers } from '../utils/api.js';
 import { getApiBases } from '../utils/config.js';
 import { assignServerCharacters } from '../utils/serverCharacters.js';
 import { isServerOnline } from '../utils/format.js';
-import { rememberDisplayConfig } from '../composables/useConfig.js';
+import { rememberDisplayConfig, useConfig } from '../composables/useConfig.js';
 import NodeAssets from '../components/NodeAssets.vue';
 import { useI18n } from '../composables/useI18n.js';
 import {
@@ -75,6 +75,7 @@ import { useWebSocket } from '../composables/useWebSocket.js';
 
 const layoutMode = ref('grid');
 const { t } = useI18n();
+const { showBilling } = useConfig();
 const { getView } = useServerCardData();
 
 const loading = ref(true);
@@ -135,7 +136,7 @@ function refreshViews(changed = new Set()) {
   let assetsChanged = false;
   serverViews.value = serverViews.value.map(view => {
     if (!changed.has(view.uid) && view.online === isServerOnline(view.lastUpdatedMs, now)) return view;
-    const next = getView(serverMap.get(view.uid), now);
+    const next = getView(serverMap.get(view.uid), now, undefined, showBilling.value);
     if (next.price !== view.price || next.billingCycle !== view.billingCycle || next.currency !== view.currency ||
         next.expireTime !== view.expireTime || next.autoRenewal !== view.autoRenewal || next.name !== view.name ||
         next.group !== view.group || next.countryCode !== view.countryCode || next.weight !== view.weight ||
@@ -233,13 +234,20 @@ async function fetchAllServersOnce(signal) {
   serverMap = nextMap;
   applyStatsFromApi(rawResults);
   const now = Date.now();
-  serverViews.value = Array.from(serverMap.values(), srv => getView(srv, now));
+  serverViews.value = Array.from(serverMap.values(), srv => getView(srv, now, undefined, showBilling.value));
   serverCharacters.value = assignServerCharacters(serverViews.value);
 
   updateAssetViews();
   subscriptions = wsSpecs;
   return wsSpecs;
 }
+
+watch(showBilling, () => {
+  if (!serverMap.size) return;
+  const now = Date.now();
+  serverViews.value = Array.from(serverMap.values(), srv => getView(srv, now, undefined, showBilling.value));
+  updateAssetViews();
+});
 
 /**
  * Receives throttled WS batchUpdate (at most once per 1000ms).

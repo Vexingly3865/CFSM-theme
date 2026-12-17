@@ -1,6 +1,6 @@
 <template>
-  <section v-if="published || admin" class="p5-assets" :aria-label="a('title')">
-    <button v-if="published && storedOptions.showAssetOverview !== false" type="button"
+  <section v-if="admin" class="p5-assets" :aria-label="a('title')">
+    <button v-if="storedOptions.showAssetOverview !== false" type="button"
       class="p5-asset-strip" aria-haspopup="dialog" @click="showDetails">
       <span class="p5-asset-identity">
         <span class="p5-wallet"><Wallet :size="21" /></span>
@@ -20,7 +20,7 @@
       <span class="p5-asset-open">{{ a('details') }} <ArrowUpRight :size="16" /></span>
     </button>
     <button v-else type="button" class="p5-asset-compact" aria-haspopup="dialog" @click="showDetails">
-      <Wallet :size="18" /> {{ published ? a('details') : a('hidden') }}
+      <Wallet :size="18" /> {{ a('details') }}
     </button>
 
     <dialog ref="panel" class="p5-picker p5-ledger" :class="{ 'is-editing': editing }" aria-labelledby="ledger-title"
@@ -120,6 +120,11 @@
                   <small v-if="row.kind === 'ignored' || row.kind === 'missingRate'" class="is-overdue">{{ a(row.kind) }}</small>
                   <small v-else-if="row.priceCny && row.code !== 'CNY'">≈ {{ formatMoney(row.priceCny) }}</small>
                 </div>
+                <div v-if="row.entry?.paidCny != null">
+                  <small>{{ a('paidShort') }}</small>
+                  <b>{{ formatMoney(row.entry.paidCny) }}</b>
+                  <small v-if="row.entry.acquiredAt">{{ row.entry.acquiredAt }}</small>
+                </div>
                 <div v-for="field in rowFields(row)" :key="field" :class="tone(field, row[field])">
                   <small>{{ a(field) }}</small><b>{{ field === 'premiumMonthly' && !row.amortMonths ? '—' : money(field, row[field]) }}</b>
                   <small v-if="field === 'premiumMonthly' && row.amortMonths">{{ a('months', { n: +row.amortMonths.toFixed(2) }) }}</small>
@@ -162,7 +167,6 @@ const { sysConfig } = useConfig();
 const { storedOptions } = useTheme();
 const a = (key, params) => t('assets.' + key, params);
 const admin = computed(() => sysConfig.authorization === true);
-const published = computed(() => storedOptions.value.showCostSummary !== false);
 const today = ref(calendarDay());
 const panel = ref(null);
 const expanded = ref(false);
@@ -171,7 +175,7 @@ const saving = ref(false);
 const status = ref('');
 const startKey = ref('');
 const suspended = inject('turnstileVisible', ref(false));
-const ratesEnabled = computed(() => (published.value || admin.value) && props.nodes.some(node => node.allowPrice));
+const ratesEnabled = computed(() => admin.value && props.nodes.some(node => node.allowPrice));
 const { automatic, entry, source, loading, update } = useAssetRates(ratesEnabled, editing);
 const report = computed(() => summarizeAssets(props.nodes, today.value, storedOptions.value, automatic.value));
 const { days: noticeDays, due, active, expired, upcoming, mute, restore, refresh } = useRenewals(report, storedOptions);
@@ -220,6 +224,8 @@ function rowFields(row) {
   if (row.premium) {
     fields.push('premium', 'premiumMonthly', 'effectiveMonthly');
     if (row.node.allowExpiry) fields.push('unamortized', 'actualRemaining');
+  } else if (row.entry) {
+    fields.push('premium');
   }
   return fields;
 }

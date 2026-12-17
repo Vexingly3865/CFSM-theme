@@ -1,4 +1,4 @@
-import { ref, reactive } from 'vue';
+import { ref, reactive, computed } from 'vue';
 import { getConfig } from '../utils/api.js';
 import { configureHttpAuth } from '../utils/http.js';
 import { getMetaBackgroundImage, getMetaTitle, getPrimaryApiBase } from '../utils/config.js';
@@ -41,6 +41,15 @@ const sysConfig = reactive({
 const configLoaded = ref(false);
 const configLoading = ref(false);
 const configError = ref(null);
+// In-memory toggle so logged-in admins can reveal prices/assets on demand without exposing them on screenshots.
+const adminBillingVisible = ref(false);
+const showBilling = computed(() => sysConfig.authorization === true && adminBillingVisible.value === true);
+
+export function toggleAdminBilling() {
+  if (sysConfig.authorization === true) {
+    adminBillingVisible.value = !adminBillingVisible.value;
+  }
+}
 
 let loadPromise = null;
 let customAssetsInjected = false;
@@ -221,6 +230,8 @@ export function useConfig() {
     configLoaded,
     configLoading,
     configError,
+    showBilling,
+    toggleAdminBilling,
     ensureConfigLoaded,
   };
 }

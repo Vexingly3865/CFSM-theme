@@ -151,12 +151,15 @@ html[data-theme="light"] .p5-server-card { --rim: #0b0a0e; }
 .p5-card-quota.is-over .p5-card-quota-left b,
 .p5-card-quota.is-over .p5-card-quota-bar strong { color: var(--offline); }
 .p5-card-meta {
-  display: flex; gap: 10px; align-items: center; margin-top: auto; padding: 8px 48px 8px var(--pad);
+  display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: auto; padding: 8px 48px 8px var(--pad);
   min-height: 34px; background: var(--subtle); border-top: 1px solid var(--line);
   font-size: 11px; font-weight: 650; color: var(--muted);
 }
 .p5-card-meta span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .p5-card-meta span:first-child { min-width: 0; overflow: hidden; }
+.p5-card-meta .p5-card-paid { color: var(--text); font-weight: 700; }
+.p5-card-meta .p5-card-premium.is-surcharge { color: var(--offline); font-weight: 750; }
+.p5-card-meta .p5-card-premium.is-discount { color: var(--online); font-weight: 750; }
 .p5-card-meta::after {
   content: ""; margin-left: auto; width: 33px; height: 11px; transform: skewX(-25deg);
   background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 7px); opacity: .35;
