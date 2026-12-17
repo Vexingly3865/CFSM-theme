@@ -128,6 +128,54 @@
           </div>
         </div>
 
+        <!-- Monthly traffic quota: probe counters plus the node's limit and reset day -->
+        <div v-if="quota" class="p5-quota" :class="quotaLevel(quota.percent)">
+          <div class="p5-quota-head">
+            <span class="p5-kpi-label">{{ t('quota.title') }}</span>
+            <span class="p5-quota-calc">{{ t('quota.calc.' + quota.calcType) }}</span>
+            <span class="p5-kpi-val tabular-nums">
+              {{ quota.limit ? formatQuotaPercent(quota.percent, 1) : t('quota.unlimited') }}
+            </span>
+          </div>
+          <div v-if="quota.limit" class="p5-bar-track">
+            <div class="p5-bar-fill is-quota" :style="{ width: `${clampPct(quota.percent)}%` }" />
+          </div>
+          <div class="p5-quota-facts">
+            <div class="p5-spec-item">
+              <span class="p5-spec-k">{{ t('quota.used') }}</span>
+              <span class="p5-spec-v tabular-nums">
+                {{ formatBytes(quota.used) }}
+                <small>/ {{ quota.limit ? formatBytes(quota.limit) : t('quota.unlimited') }}</small>
+              </span>
+            </div>
+            <div class="p5-spec-item">
+              <span class="p5-spec-k">{{ t('quota.remaining') }}</span>
+              <span class="p5-spec-v tabular-nums p5-quota-left">
+                {{ quota.limit ? formatBytes(quota.remaining) : '∞' }}
+                <small v-if="quota.overBy" class="p5-quota-over">{{ t('quota.over', { v: formatBytes(quota.overBy) }) }}</small>
+              </span>
+            </div>
+            <div class="p5-spec-item">
+              <span class="p5-spec-k">{{ t('quota.direction') }}</span>
+              <span class="p5-spec-v tabular-nums">
+                <span class="p5-rate">↑ {{ formatBytes(quota.tx) }}</span>
+                <span class="p5-separator"> · </span>
+                <span class="p5-rate">↓ {{ formatBytes(quota.rx) }}</span>
+              </span>
+            </div>
+            <div class="p5-spec-item" :title="quota.nextResetMs ? t('quota.resetHint') : ''">
+              <span class="p5-spec-k">{{ t('quota.reset') }}</span>
+              <span class="p5-spec-v tabular-nums">
+                <template v-if="quota.nextResetMs">
+                  {{ formatResetDate(quota.nextResetMs) }}
+                  <small>{{ t('quota.resetIn', { n: quota.resetInDays }) }}</small>
+                </template>
+                <template v-else>{{ t(quota.resetDay === 0 ? 'quota.noReset' : 'quota.unknown') }}</template>
+              </span>
+            </div>
+          </div>
+        </div>
+
         <!-- Secondary Spec Strip -->
         <div class="p5-spec-grid">
           <div class="p5-spec-item">
@@ -333,6 +381,7 @@ import {
   useServerCardData,
 } from '../composables/useServerCardData.js';
 import { useWebSocket } from '../composables/useWebSocket.js';
+import { formatQuotaPercent, formatResetDate, quotaLevel } from '../utils/traffic.js';
 
 const MAX_LIVE_HISTORY_POINTS = 360;
 
@@ -365,6 +414,8 @@ const serverView = computed(() => {
   if (!rawServer.value) return null;
   return getView(rawServer.value, Date.now(), displayConfig.value);
 });
+
+const quota = computed(() => (serverView.value?.showTraffic ? serverView.value.trafficQuota : null));
 
 const priceText = computed(() => {
   if (!serverView.value) return null;

@@ -148,6 +148,9 @@ html[data-character="oracle"] :is(.p5-gauge-row strong,.p5-kpi-val,.p5-summary s
 .is-ram .p5-bar-fill, .p5-bar-fill.is-ram { background: var(--ram); }
 .is-disk .p5-bar-fill, .p5-bar-fill.is-disk { background: var(--disk); }
 .p5-bar-fill.is-swap { background: var(--swap); }
+.is-quota .p5-bar-fill, .p5-bar-fill.is-quota { background: var(--online); }
+.is-warn.is-quota .p5-bar-fill, .is-warn .p5-bar-fill.is-quota { background: var(--warning); }
+.is-over.is-quota .p5-bar-fill, .is-over .p5-bar-fill.is-quota { background: var(--offline); }
 html[data-character="fox"] .p5-bar-track { transform: skewX(-30deg); border-radius: 0; }
 html[data-character="violet"] .p5-bar-track { border-radius: 0 6px; }
 html:is([data-character="panther"],[data-character="mona"],[data-character="noir"]) .p5-bar-track { border-radius: 8px; transform: none; }

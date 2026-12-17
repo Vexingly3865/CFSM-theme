@@ -48,6 +48,27 @@
           <span>{{ t('load') }} {{ view.load1 !== null ? view.load1.toFixed(2) : '–' }}</span>
         </div>
       </div>
+      <div v-if="quota" class="p5-card-quota" :class="quotaLevel(quota.percent)" :title="quotaHint">
+        <span class="p5-card-quota-tag"><Gauge />{{ t('quota.cardTitle') }}</span>
+        <span class="p5-card-quota-reset tabular-nums">
+          <template v-if="quota.nextResetMs">{{ t('quota.resetShortIn', { date: formatResetShort(quota.nextResetMs), n: quota.resetInDays }) }}</template>
+          <template v-else>{{ t(quota.resetDay === 0 ? 'quota.noReset' : 'quota.unknown') }}</template>
+        </span>
+        <div v-if="quota.limit" class="p5-card-quota-bar">
+          <div class="p5-bar-track">
+            <div class="p5-bar-fill is-quota" :style="{ width: Math.min(100, Math.max(0, quota.percent)) + '%' }" />
+          </div>
+          <strong class="tabular-nums">{{ formatQuotaPercent(quota.percent, 0) }}</strong>
+        </div>
+        <span class="p5-card-quota-used tabular-nums">
+          {{ t('quota.used') }} <b>{{ formatBytes(quota.used, 1) }}</b><template v-if="quota.limit"> / {{ formatBytes(quota.limit, 1) }}</template>
+        </span>
+        <span class="p5-card-quota-left tabular-nums">
+          <template v-if="quota.overBy">{{ t('quota.over', { v: formatBytes(quota.overBy, 1) }) }}</template>
+          <template v-else-if="quota.limit">{{ t('quota.leftShort') }} <b>{{ formatBytes(quota.remaining, 1) }}</b></template>
+          <template v-else>{{ t('quota.unlimited') }}</template>
+        </span>
+      </div>
       <SparklineMini v-if="view.showProbes" :ping-window="view.pingWindow" :loss-window="view.lossWindow"
         :sys-config="view.probeConfig" :live="view.probes" />
       <div class="p5-card-meta" v-if="layoutMode === 'grid'">
@@ -63,7 +84,7 @@
 
 <script setup>
 import { computed } from 'vue';
-import { ArrowUp, ArrowDown, ArrowUpRight, Clock3, Cpu, HardDrive, MapPin, MemoryStick } from '@lucide/vue';
+import { ArrowUp, ArrowDown, ArrowUpRight, Clock3, Cpu, Gauge, HardDrive, MapPin, MemoryStick } from '@lucide/vue';
 import FlagOsIcon from './FlagOsIcon.vue';
 import ServerName from './ServerName.vue';
 import NodePortrait from './NodePortrait.vue';
@@ -72,6 +93,7 @@ import { useI18n } from '../composables/useI18n.js';
 import { getApiBases } from '../utils/config.js';
 import { getServerCharacter } from '../utils/serverCharacters.js';
 import { formatBytes, formatMB, formatPercent, formatPrice, formatSpeed, formatUptime } from '../utils/format.js';
+import { formatQuotaPercent, formatResetDate, formatResetShort, quotaLevel } from '../utils/traffic.js';
 
 const props = defineProps({
   view: { type: Object, required: true },
@@ -86,6 +108,18 @@ const detail = computed(() => {
   return { name: 'server-detail', params: { id: props.view.id }, query };
 });
 const priceText = computed(() => formatPrice(props.view.price, props.view.billingCycle, props.view.currency, lang.value));
+const quota = computed(() => (props.view.showTraffic ? props.view.trafficQuota : null));
+const quotaHint = computed(() => {
+  const q = quota.value;
+  if (!q) return '';
+  const reset = q.nextResetMs
+    ? `${formatResetDate(q.nextResetMs)} (${t('quota.resetHint')})`
+    : t(q.resetDay === 0 ? 'quota.noReset' : 'quota.unknown');
+  const cap = q.limit
+    ? `${formatBytes(q.used)} / ${formatBytes(q.limit)} · ${t('quota.remaining')} ${formatBytes(q.remaining)}`
+    : `${formatBytes(q.used)} · ${t('quota.unlimited')}`;
+  return `${t('quota.title')} (${t('quota.calc.' + q.calcType)}) · ${cap} · ${t('quota.reset')} ${reset}`;
+});
 const gauges = computed(() => {
   const v = props.view;
   return [

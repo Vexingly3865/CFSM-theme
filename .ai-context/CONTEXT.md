@@ -1,6 +1,6 @@
 # CFSM Persona 5 主题 · 双端交接快照
 
-> 最后更新于 2026-12-16 20:28（北京时间，Codex）
+> 最后更新于 2026-12-17 15:30（北京时间，Antigravity）
 
 ## 0. 当前进行中（断点追踪）
 
@@ -21,9 +21,17 @@
 | 角色主题 | `src/composables/useTheme.js`、`src/utils/p5Assets.js`、`src/utils/serverCharacters.js`、`src/styles/characters.css` 和 `wall.css` |
 | 请求与实时数据 | `src/utils/api.js`、`http.js`、`config.js`，以及 `src/composables/useConfig.js`、`useWebSocket.js`、`useServerCardData.js` |
 | 资产与汇率 | `src/components/NodeAssets.vue`、`AssetEditor.vue`、`src/utils/assetLedger.js`、`billing.js`、`assetRates.js`、`rateFeed.js` |
+| 月流量 | `src/utils/traffic.js`（用量、剩余、重置日、超量百分比计算），首页卡片/列表 `.p5-card-quota` 区块，详情页 `.p5-quota` 面板 |
 | 测试与发布 | `test/`、[发布工作流](../.github/workflows/build-pages.yml) 和 `compat/` 下的 Worker 兼容补丁 |
 
 ## 3. 最近进度与验证
+
+- 2026-12-17，Antigravity 新增服务器月流量配额展示并推送 `main` 发布。
+  - **首页卡片与紧凑列表**（`ServerCard.vue`）：在网速/运行时间下方新增 `.p5-card-quota` 区块，直接展示月流量进度条（≥80% 橙色预警、≥100% 红色超量，数字保留真实超量百分比）、已用/上限、剩余或超出量（不限量时显示「不限量」），以及下次重置日期与剩余天数（`reset_day=0` 显示「不自动重置」），悬停展示完整计费口径与 UTC 00:00 重置提示。
+  - **节点详情页**（`ServerDetail.vue`）：在资源 KPI 下方新增 `.p5-quota` 面板，展示计费口径标签、百分比、进度条、已用/总量、剩余（含超出量）、本月上行/下行分量、下次重置日期与剩余天数。
+  - **数据来源与额度**：完全复用 `/api/servers`、`/api/server` 与 WS 增量里的 `net_rx_monthly`、`net_tx_monthly`、`traffic_limit`、`traffic_calc_type`、`reset_day`，增量合并时保护静态配额字段不被空值覆盖，未新增任何网络请求。
+  - **验证结果**：`node --test` 43 项全部通过（新增 `test/traffic.test.js` 5 项），`npm.cmd run build` 成功；通过本地模拟接口启动 `dist/` 在浏览器实测桌面（1280px）与手机（390px）的网格卡片、紧凑列表、详情页（正常/预警/超量/不限量）、深浅色及中英文，0 控制台错误、0 横向溢出，并修复了超量百分比被截断为 100% 及详情页流量单位单独换行的问题。**未做**真实后端四种鉴权组合复测（本次未改鉴权/请求路径）。
+- 本机 PowerShell 执行策略会拦截 `npm.ps1`，请改用 `npm.cmd`。esbuild 的 postinstall 被 npm 跳过，构建不受影响。
 
 - 2026-12-16，Codex 初始化双端互接。根目录追加协作规则，新建当前快照、决策记录和归档目录。原有 CFSM 额度约束保留。
 - 以下五次源码提交均为 2026-12-13，按从新到旧排列。
@@ -37,9 +45,10 @@
 
 ## 4. Git 状态与注意事项
 
-- 本次提交包含 `AGENTS.md`、`.ai-context/CONTEXT.md`、`.ai-context/DECISIONS.md` 和 `.ai-context/archive/.gitkeep`，无其他待提交改动。用 `git log -1 -- .ai-context/CONTEXT.md` 查看快照对应的提交。
+- 2026-12-17 本次提交包含月流量展示改动（7 个源码/样式文件、新增 `src/utils/traffic.js` 与 `test/traffic.test.js`）及 `.ai-context/CONTEXT.md`、`DECISIONS.md` 更新，推送后由 GitHub Actions 自动构建追加到 `dist`。用 `git log -1 -- .ai-context/CONTEXT.md` 查看快照对应的提交。
 - 两端在同一工作区可以读取未提交的断点。其他克隆需同步 `main` 才能读到已提交的交接记录。归档目录仅在追溯历史时读取。
 
 ## 5. 下一步
 
-- 暂无未完成的开发任务。新任务按 [双端规则](../AGENTS.md) 继续，先检查现场再更新断点。
+- 待用户在真实线上站点验收月流量展示效果（已用、剩余、重置日、深浅色与移动端）；如有细节调整再继续迭代。
+- 新任务按 [双端规则](../AGENTS.md) 继续，先检查现场再更新断点。

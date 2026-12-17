@@ -6,6 +6,7 @@ import {
   resolveFlagUrl,
   resolveOsIconUrl,
 } from '../utils/format.js';
+import { summarizeTraffic } from '../utils/traffic.js';
 
 const MAX_SPARKLINE_POINTS = 40;
 
@@ -184,8 +185,8 @@ export function mergeIncrementalSample(target, rawSample) {
   // Merge flat known fields without wiping missing fields
   for (const [key, val] of Object.entries(metrics)) {
     if (val === undefined) continue;
-    // Do not overwrite static server id/name/region with empty values
-    if ((key === 'id' || key === 'name' || key === 'region') && (val === null || val === '')) {
+    // Do not overwrite static server metadata with empty values
+    if ((key === 'id' || key === 'name' || key === 'region' || key === 'traffic_limit' || key === 'traffic_calc_type' || key === 'reset_day') && (val === null || val === '')) {
       continue;
     }
     if (key === 'disk') {
@@ -366,6 +367,7 @@ export function useServerCardData(serverRef, nowMsRef) {
       autoRenewal: display?.show_expire === true && parseBoolFlag(server.auto_renewal),
       showProbes: display?.show_three_net_details === true,
       showTraffic: display?.show_tf !== false,
+      trafficQuota: summarizeTraffic(server, nowMs),
       price: display?.show_price === true ? server.price : '',
       billingCycle: server.billing_cycle || server.cycle || '',
       currency: server.currency || '',
