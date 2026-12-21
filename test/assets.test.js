@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DAY, cycleDays, dateString, formatPrice, parseDay } from '../src/utils/billing.js';
+import { DAY, cycleDays, dateString, describeExpiry, formatPrice, parseDay } from '../src/utils/billing.js';
 import { effectiveRates, importRates, currencyCode } from '../src/utils/assetRates.js';
 import { premiumBreakdown, purchasePreview, readEntry, sortAssets, summarizeAssets } from '../src/utils/assetLedger.js';
 
@@ -106,4 +106,14 @@ test('sort by converted price, acquisition premium and monthly premium', () => {
   assert.equal(sortAssets(rows, 'priceCny', false, 'en')[0].key, 'b');
   assert.equal(sortAssets(rows, 'premium', false, 'en')[0].key, 'a');
   assert.equal(sortAssets(rows, 'premiumMonthly', false, 'en')[0].key, 'b');
+});
+
+test('expiry summary classifies overdue, due soon, normal, long-term and empty dates', () => {
+  assert.equal(describeExpiry('', now), null);
+  assert.deepEqual(describeExpiry(at(-3), now), { date: at(-3), days: -3, tone: 'is-overdue' });
+  assert.deepEqual(describeExpiry(at(0), now), { date: at(0), days: 0, tone: 'is-due' });
+  assert.deepEqual(describeExpiry(at(5), now), { date: at(5), days: 5, tone: 'is-due' });
+  assert.deepEqual(describeExpiry(at(30), now), { date: at(30), days: 30, tone: '' });
+  assert.deepEqual(describeExpiry('2199-12-31', now), { date: '2199-12-31', days: null, tone: '' });
+  assert.deepEqual(describeExpiry('永久', now), { date: '永久', days: null, tone: '' });
 });

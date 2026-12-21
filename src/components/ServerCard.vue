@@ -25,6 +25,12 @@
             <span v-if="view.ramTotal > 0">{{ formatMB(view.ramTotal) }}</span>
             <span v-if="view.gpus.length" :title="view.gpus.map(g => g.name).join(', ')">GPU ×{{ view.gpus.length }}</span>
           </div>
+          <div v-if="layoutMode === 'compact' && expiryInfo" class="p5-compact-expiry tabular-nums" :class="expiryInfo.tone" :title="expiryHint">
+            <CalendarClock />
+            <span>{{ expiryInfo.date }}</span>
+            <span v-if="expiryDaysText" class="p5-expiry-days">· {{ expiryDaysText }}</span>
+            <RefreshCw v-if="view.autoRenewal" class="p5-expiry-auto" :aria-label="t('detail.autoRenew')" />
+          </div>
         </div>
       </div>
       <div class="p5-gauges">
@@ -73,9 +79,11 @@
         :sys-config="view.probeConfig" :live="view.probes" />
       <div class="p5-card-meta" v-if="layoutMode === 'grid'">
         <span v-if="view.region" :title="view.region"><MapPin />{{ view.region }}</span>
-        <span v-else-if="!view.ipv4 && !view.ipv6 && !view.swapTotal && !purchase">{{ t('nodeDetails') }}</span>
-        <span v-if="view.ipv4">IPv4</span><span v-if="view.ipv6">IPv6</span>
-        <span v-if="view.swapTotal">Swap {{ formatPercent(view.swapPercent, 0) }}</span>
+        <span v-if="expiryInfo" class="p5-card-expiry tabular-nums" :class="expiryInfo.tone" :title="expiryHint">
+          <CalendarClock />{{ expiryInfo.date }}<template v-if="expiryDaysText"> · {{ expiryDaysText }}</template>
+          <RefreshCw v-if="view.autoRenewal" class="p5-expiry-auto" :aria-label="t('detail.autoRenew')" />
+        </span>
+        <span v-if="!view.region && !expiryInfo && !purchase">{{ t('nodeDetails') }}</span>
         <span v-if="purchase?.paidCny != null" class="p5-card-paid tabular-nums" :title="purchaseHint">{{ t('assets.paidBadge', { v: formatMoney(purchase.paidCny) }) }}</span>
         <span v-if="purchase?.amount" class="p5-card-premium tabular-nums" :class="purchase.amount > 0 ? 'is-surcharge' : 'is-discount'" :title="purchaseHint">
           {{ t(purchase.amount > 0 ? 'assets.premiumBadge' : 'assets.discountBadge', { v: signedMoney(purchase.amount) }) }}
@@ -88,7 +96,7 @@
 
 <script setup>
 import { computed } from 'vue';
-import { ArrowUp, ArrowDown, ArrowUpRight, Clock3, Cpu, Gauge, HardDrive, MapPin, MemoryStick } from '@lucide/vue';
+import { ArrowUp, ArrowDown, ArrowUpRight, CalendarClock, Clock3, Cpu, Gauge, HardDrive, MapPin, MemoryStick, RefreshCw } from '@lucide/vue';
 import FlagOsIcon from './FlagOsIcon.vue';
 import ServerName from './ServerName.vue';
 import NodePortrait from './NodePortrait.vue';
@@ -98,7 +106,7 @@ import { useTheme } from '../composables/useTheme.js';
 import { getApiBases } from '../utils/config.js';
 import { getServerCharacter } from '../utils/serverCharacters.js';
 import { assetKey, readEntry } from '../utils/assetLedger.js';
-import { formatMoney, signedMoney } from '../utils/billing.js';
+import { describeExpiry, formatMoney, signedMoney } from '../utils/billing.js';
 import { formatBytes, formatMB, formatPercent, formatPrice, formatSpeed, formatUptime } from '../utils/format.js';
 import { formatQuotaPercent, formatResetDate, formatResetShort, quotaLevel } from '../utils/traffic.js';
 
@@ -131,6 +139,22 @@ const purchaseHint = computed(() => {
   return parts.join(' · ');
 });
 const priceHint = computed(() => [priceText.value, purchaseHint.value].filter(Boolean).join(' · '));
+const expiryInfo = computed(() => describeExpiry(props.view.expireTime));
+const expiryDaysText = computed(() => {
+  const days = expiryInfo.value?.days;
+  if (days == null) return '';
+  if (days < 0) return t('assets.overdue', { n: -days });
+  if (days === 0) return t('assets.today');
+  return t('assets.days', { n: days });
+});
+const expiryHint = computed(() => {
+  const info = expiryInfo.value;
+  if (!info) return '';
+  const parts = [`${t('detail.expireAt')} ${info.date}`];
+  if (expiryDaysText.value) parts.push(expiryDaysText.value);
+  if (props.view.autoRenewal) parts.push(t('detail.autoRenew'));
+  return parts.join(' · ');
+});
 const quota = computed(() => (props.view.showTraffic ? props.view.trafficQuota : null));
 const quotaHint = computed(() => {
   const q = quota.value;

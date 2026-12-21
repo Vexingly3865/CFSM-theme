@@ -81,3 +81,16 @@ export function parseDay(value) {
 }
 
 export const dateString = day => new Date(day).toISOString().slice(0, 10);
+
+export function describeExpiry(value, today = calendarDay()) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return null;
+  const ts = parseDay(raw);
+  if (ts == null) return { date: raw, days: null, tone: '' };
+  const days = Math.round((ts - today) / DAY);
+  return {
+    date: dateString(ts),
+    days: days > 36500 ? null : days,
+    tone: days < 0 ? 'is-overdue' : days <= 7 ? 'is-due' : '',
+  };
+}

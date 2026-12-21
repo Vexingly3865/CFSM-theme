@@ -158,6 +158,9 @@ html[data-theme="light"] .p5-server-card { --rim: #0b0a0e; }
 .p5-card-meta span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .p5-card-meta span:first-child { min-width: 0; overflow: hidden; }
 .p5-card-meta .p5-card-paid { color: var(--text); font-weight: 700; }
+.p5-card-meta .p5-card-expiry.is-due { color: var(--warning); font-weight: 700; }
+.p5-card-meta .p5-card-expiry.is-overdue { color: var(--offline); font-weight: 750; }
+.p5-card-meta .p5-expiry-auto { width: 11px; height: 11px; opacity: .85; }
 .p5-card-meta .p5-card-premium.is-surcharge { color: var(--offline); font-weight: 750; }
 .p5-card-meta .p5-card-premium.is-discount { color: var(--online); font-weight: 750; }
 .p5-card-meta::after {
@@ -204,6 +207,15 @@ html[data-theme="light"] .p5-server-card { --rim: #0b0a0e; }
 .is-compact .p5-card-title h3.is-long { font-size: 14px; }
 .is-compact .p5-platform { font-size: 10.5px; column-gap: 4px; }
 .is-compact .p5-platform > span + span { padding-left: 4px; }
+.is-compact .p5-compact-expiry {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
+  font-size: 10.5px; font-weight: 600; color: #dfdee6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.is-compact .p5-compact-expiry svg { width: 12px; height: 12px; flex: none; opacity: .85; }
+.is-compact .p5-compact-expiry .p5-expiry-auto { width: 11px; height: 11px; }
+.is-compact .p5-compact-expiry .p5-expiry-days { opacity: .88; }
+.is-compact .p5-compact-expiry.is-due { color: #ffd166; }
+.is-compact .p5-compact-expiry.is-overdue { color: #ff8a95; }
 .is-compact .p5-badges { font-size: 10px; gap: 6px; }
 .is-compact .p5-identity .p5-portrait span { font-size: 12px; padding-inline: 10px; }
 .is-compact .p5-gauges { padding: 10px var(--pad) 10px 6px; }
