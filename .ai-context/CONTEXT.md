@@ -1,6 +1,6 @@
 # CFSM Persona 5 主题 · 双端交接快照
 
-> 最后更新于 2026-12-21 13:07（北京时间，Antigravity）
+> 最后更新于 2026-12-21 14:20（北京时间，Antigravity）
 
 ## 0. 当前进行中（断点追踪）
 
@@ -26,7 +26,11 @@
 
 ## 3. 最近进度与验证
 
-- 2026-12-21，Antigravity 将首页工具栏搜索框、快捷键 `/`、布局切换器与筛选条改造成 Persona 5 `-14°` 斜切剪纸风格，并推送 `main` 发布。
+- 2026-12-21，Antigravity 将全部 9 位低清内置背景图升级为独立高清 WebP 并优化为原生 `<img>` 渲染，推送 `main` 发布。
+  - **独立高清背景图**：新增 `src/assets/p5/print/wall-{joker,panther,skull,mona,fox,queen,oracle,crow,violet}.webp`（16:9 为 `2016×1134`、3:2 为 `1872×1248`，单张约 293–391 KB，按当前角色按需加载；移除旧的 `hero-tech.webp`）；节点卡片小立绘继续沿用轻量 `persona5-atlas-01..03.webp`，奥村春沿用 3K `noir.webp`。
+  - **消除 SVG 降采样**：`PageBackdrop.vue` 与 `wall.css` 将背景图从 `<svg><image>` 改为原生 `<img class="p5-wall-img">`，通过百分比定位兼容 `noir.webp` 子画幅裁切并保持原有眼部焦点与镜像规则。
+  - **验证结果**：`node --test` 45 项全部通过（含 `test/characters.test.js` 十角色画幅与焦点断言），`npm.cmd run build` 成功；浏览器实测桌面（1440×900）与手机（390×844）下 Joker / Panther / Oracle / Noir / Violet 的清晰度、画幅比例与定位，0 报错、0 溢出。
+- 2026-12-21，Antigravity 将首页工具栏搜索框、快捷键 `/`、布局切换器与筛选条改造成 Persona 5 `-14°` 斜切剪纸风格，并推送 `main` 发布（`7169394`，`dist` 为 `7db9b9d`，Actions `#50732731301` 成功）。
   - 修改 `src/styles/dashboard.css`：`.p5-search-wrap` 与 `.p5-layout-switch` 改用 `::before` 的 `-14deg` 平行四边形剪纸轮廓（黑底、白边、硬偏移阴影），内部 `kbd` 改为白底斜切徽章，布局切换按钮倾角对齐 `-14deg` 并带白色偏移影；清除内部 `<input>` 的直角 `:focus-visible` 轮廓，由外层斜切边框承担聚焦高亮。
   - 验证结果：`node --test` 45 项通过，`npm.cmd run build` 成功；浏览器核验桌面（1280px）和手机（390px）单行排布、聚焦高亮、网格/列表切换态，0 控制台错误、0 横向溢出。
 - 2026-12-21，Antigravity 在首页怪盗卡片与战术列表新增到期时间展示，并移除卡片上的 IPv4、IPv6 与 Swap，推送 `main` 发布（`2fce8ed`，`dist` 为 `278652f`，Actions `#50732010594` 成功）。
@@ -56,10 +60,10 @@
 
 ## 4. Git 状态与注意事项
 
-- 2026-12-21 本次提交包含工具栏 P5 斜切剪纸样式改动（`src/styles/dashboard.css` 与本快照），推送后由 GitHub Actions 自动构建追加到 `dist`。用 `git log -1 -- .ai-context/CONTEXT.md` 查看快照对应的提交。
+- 2026-12-21 本次提交包含高清背景图升级改动（新增 9 张 `wall-*.webp`、删除旧 `hero-tech.webp`，修改 `p5Assets.js`、`PageBackdrop.vue`、`wall.css`、本快照与 `DECISIONS.md`），推送后由 GitHub Actions 自动构建追加到 `dist`。用 `git log -1 -- .ai-context/CONTEXT.md` 查看快照对应的提交。
 - 两端在同一工作区可以读取未提交的断点。其他克隆需同步 `main` 才能读到已提交的交接记录。归档目录仅在追溯历史时读取。
 
 ## 5. 下一步
 
-- 待用户在真实线上站点验收工具栏 P5 斜切样式与卡片到期时间展示效果。
+- 待用户在真实线上站点验收全部角色高清背景图效果。
 - 新任务按 [双端规则](../AGENTS.md) 继续，先检查现场再更新断点。

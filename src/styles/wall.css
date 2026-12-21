@@ -12,7 +12,7 @@
 }
 .p5-wall-ink {
   position: absolute; left: var(--portrait-x); top: var(--portrait-y);
-  height: var(--art-height);
+  height: var(--art-height); overflow: hidden;
   transform-origin: var(--eye-x) var(--eye-y);
   transform: translate(calc(-1 * var(--eye-x)), calc(-1 * var(--eye-y))) scaleX(var(--flip, 1));
   mask-image: linear-gradient(90deg, transparent, black 9% 78%, transparent),
@@ -26,7 +26,7 @@ html[data-character="mona"] .p5-wall {
   --art-height: clamp(48vw, 92%, 61vw);
   --portrait-y: min(35%, 24vw);
 }
-.p5-wall-ink svg { width: 100%; height: 100%; display: block; overflow: hidden; }
+.p5-wall-img { position: absolute; max-width: none; display: block; }
 .p5-wall-ink::after {
   content: ""; position: absolute; inset: 0;
   background: var(--p5-accent); mix-blend-mode: color;

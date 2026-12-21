@@ -3,10 +3,8 @@
     <img v-if="backgroundImage" class="p5-wall-photo" :src="backgroundImage" alt=""
       fetchpriority="high" @error="failed = true" />
     <div v-else class="p5-wall-ink" :class="{ 'is-flipped': wall.flip }" :style="focus">
-      <svg :viewBox="wall.frame.join(' ')" preserveAspectRatio="xMidYMid slice" focusable="false">
-        <image :key="wall.src" :href="wall.src" :width="wall.sourceWidth" :height="wall.sourceHeight"
-          @error="failed = true" />
-      </svg>
+      <img :key="wall.src" class="p5-wall-img" :src="wall.src" :style="cropStyle"
+        alt="" decoding="async" fetchpriority="high" @error="failed = true" />
     </div>
     <div class="p5-wall-shade" />
     <WallPattern :character="activeCharacter.id" />
@@ -31,6 +29,16 @@ const focus = computed(() => {
     aspectRatio: frame[2] + ' / ' + frame[3],
     '--eye-x': (focusX * 100) + '%',
     '--eye-y': (focusY * 100) + '%',
+  };
+});
+// Native <img> avoids SVG intermediate bitmap downsampling while preserving sub-frame crops (e.g. Noir).
+const cropStyle = computed(() => {
+  const { frame: [x, y, w, h], sourceWidth, sourceHeight } = wall.value;
+  return {
+    width: (sourceWidth / w * 100) + '%',
+    height: (sourceHeight / h * 100) + '%',
+    left: (-x / w * 100) + '%',
+    top: (-y / h * 100) + '%',
   };
 });
 watch(() => backgroundImage.value || wall.value.src, () => { failed.value = false; });
