@@ -1,6 +1,6 @@
 # CFSM Persona 5 主题 · 双端交接快照
 
-> 最后更新于 2026-12-21 13:01（北京时间，Antigravity）
+> 最后更新于 2026-12-21 13:07（北京时间，Antigravity）
 
 ## 0. 当前进行中（断点追踪）
 
@@ -26,7 +26,10 @@
 
 ## 3. 最近进度与验证
 
-- 2026-12-21，Antigravity 在首页怪盗卡片与战术列表新增到期时间展示，并移除卡片上的 IPv4、IPv6 与 Swap，推送 `main` 发布。
+- 2026-12-21，Antigravity 将首页工具栏搜索框、快捷键 `/`、布局切换器与筛选条改造成 Persona 5 `-14°` 斜切剪纸风格，并推送 `main` 发布。
+  - 修改 `src/styles/dashboard.css`：`.p5-search-wrap` 与 `.p5-layout-switch` 改用 `::before` 的 `-14deg` 平行四边形剪纸轮廓（黑底、白边、硬偏移阴影），内部 `kbd` 改为白底斜切徽章，布局切换按钮倾角对齐 `-14deg` 并带白色偏移影；清除内部 `<input>` 的直角 `:focus-visible` 轮廓，由外层斜切边框承担聚焦高亮。
+  - 验证结果：`node --test` 45 项通过，`npm.cmd run build` 成功；浏览器核验桌面（1280px）和手机（390px）单行排布、聚焦高亮、网格/列表切换态，0 控制台错误、0 横向溢出。
+- 2026-12-21，Antigravity 在首页怪盗卡片与战术列表新增到期时间展示，并移除卡片上的 IPv4、IPv6 与 Swap，推送 `main` 发布（`2fce8ed`，`dist` 为 `278652f`，Actions `#50732010594` 成功）。
   - **到期时间展示**：`src/utils/billing.js` 新增 `describeExpiry`（支持正常日期、7 天内临期橙色提示、过期红色提示、超长期省略天数与非法/空值处理）；怪盗卡片（网格模式）在底部 `.p5-card-meta` 展示到期日期、剩余/过期天数与自动续费图标（与地区及管理员开启时的收购价/溢价标签共存换行，不遮挡右下角箭头）；战术列表（紧凑模式）在左侧身份区标题下方展示 `.p5-compact-expiry`（桌面和移动端均可见）。
   - **精简信息**：从 `ServerCard.vue` 移除 IPv4、IPv6、Swap 展示（详情页规格区保留不变）。
   - **验证结果**：`node --test` 45 项全部通过（`test/assets.test.js` 新增到期状态分类用例），`npm.cmd run build` 成功；本地预览服在浏览器核验桌面（1280px）和手机（390px）下的怪盗卡片与战术列表（含正常/临期/过期/无到期日及钱包开关开启态），0 控制台错误、0 横向溢出。
@@ -53,10 +56,10 @@
 
 ## 4. Git 状态与注意事项
 
-- 2026-12-21 本次提交包含卡片到期时间与精简信息改动（`src/utils/billing.js`、`src/components/ServerCard.vue`、`src/styles/node-cards.css`、`test/assets.test.js` 与本快照），推送后由 GitHub Actions 自动构建追加到 `dist`。用 `git log -1 -- .ai-context/CONTEXT.md` 查看快照对应的提交。
+- 2026-12-21 本次提交包含工具栏 P5 斜切剪纸样式改动（`src/styles/dashboard.css` 与本快照），推送后由 GitHub Actions 自动构建追加到 `dist`。用 `git log -1 -- .ai-context/CONTEXT.md` 查看快照对应的提交。
 - 两端在同一工作区可以读取未提交的断点。其他克隆需同步 `main` 才能读到已提交的交接记录。归档目录仅在追溯历史时读取。
 
 ## 5. 下一步
 
-- 待用户在真实线上站点验收怪盗卡片与战术列表的到期时间展示效果。
+- 待用户在真实线上站点验收工具栏 P5 斜切样式与卡片到期时间展示效果。
 - 新任务按 [双端规则](../AGENTS.md) 继续，先检查现场再更新断点。
